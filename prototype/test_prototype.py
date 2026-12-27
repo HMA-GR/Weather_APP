@@ -16,8 +16,6 @@ def verify_icons():
     for name, flakes, duration in (
         ("snow-single", 1, "2.8s"),
         ("snow-flurry", 3, "1s"),
-        ("snow-flurry-day", 3, "1s"),
-        ("snow-flurry-night", 3, "1s"),
     ):
         animated = ElementTree.parse(ROOT / f"icons/animation/{name}.svg")
         particles = [node for node in animated.iter() if node.get("id", "").startswith("Snowflake ")]
@@ -26,6 +24,16 @@ def verify_icons():
         )
         cloud = next(node for node in animated.iter() if node.get("id") == "Cloud_2")
         assert cloud.get("stroke") == "#E6EFFC"
+    drizzle = ElementTree.parse(ROOT / "icons/animation/drizzle.svg")
+    drops = [node for node in drizzle.iter() if node.get("id", "").startswith("Raindrop ")]
+    assert len(drops) == 1 and drops[0].find("{*}animateTransform").get("dur") == "2.8s"
+    for phase, shape in (("day", "Sun"), ("night", "Moon")):
+        icon = ElementTree.parse(ROOT / f"icons/animation/mostly-clear-{phase}.svg")
+        parents = {child: parent for parent in icon.iter() for child in parent}
+        sky = next(node for node in icon.iter() if node.get("id") == shape)
+        cloud = next(node for node in icon.iter() if node.get("id") == "Clouds")
+        assert "scale(.45)" in parents[cloud].get("transform")
+        assert re.search(r"scale\([12]\.\d+\)", parents[sky].get("transform"))
     for path in (ROOT / "icons/static").glob("*.svg"):
         assert not any(node.tag.split("}")[-1].startswith("animate") for node in ElementTree.parse(path).iter())
 
@@ -90,7 +98,7 @@ def flows(page):
             expect(page.locator("#app")).to_have_attribute("data-night", str(phase == "night").lower())
             assert page.locator(".hero-icon").evaluate("img => img.decode().then(() => img.naturalWidth)") > 0
             assert readable(page), f"Low contrast for {code} {phase}"
-            palettes.add(page.locator("#app").evaluate("el => getComputedStyle(el).getPropertyValue('--bg')"))
+            palettes.add(page.locator("#app").evaluate("el => getComputedStyle(el).backgroundImage"))
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert len(palettes) == 22
 
@@ -98,13 +106,12 @@ def flows(page):
     expect(page.locator(".gallery-card")).to_have_count(11)
     page.locator("[data-preview-phase='night']").click()
     expect(page.locator("[data-preview-phase='night']")).to_have_attribute("aria-pressed", "true")
-    for code in (1, 66, 85):
-        option = page.locator(f"[data-code='{code}'][data-variant='1']")
-        option.click()
-        expect(option).to_have_attribute("aria-pressed", "true")
+    option = page.locator("[data-code='1'][data-variant='1']")
+    option.click()
+    expect(option).to_have_attribute("aria-pressed", "true")
     page.reload()
     page.get_by_role("button", name="İkonlar", exact=True).click()
-    expect(page.locator(".variant[data-variant='1'][aria-pressed='true']")).to_have_count(3)
+    expect(page.locator(".variant[data-variant='1'][aria-pressed='true']")).to_have_count(1)
 
     page.get_by_role("button", name="Widget", exact=True).click()
     expect(page.locator(".widget-current strong")).to_have_text("18°")
@@ -120,7 +127,7 @@ def flows(page):
     page.get_by_role("button", name="Tahmin", exact=True).click()
     page.locator("#open-scenarios").click()
     page.locator("[data-scenario='85']").click()
-    assert "snow-flurry-day" in page.locator(".hero-icon").get_attribute("src") or page.url.endswith('/portable.html')
+    expect(page.locator(".hero-icon")).to_have_attribute("src", re.compile(r"snow-flurry\.svg|^data:"))
     expect(page.locator("#hour-hero h1")).to_have_text("Kar sağanağı")
 
 

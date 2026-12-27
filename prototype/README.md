@@ -3,7 +3,7 @@
 Android telefon ekranları için Türkçe bir web prototipi. İstanbul’a ait örnek verilerle üç ekranı deneyebilirsin.
 
 - **Tahmin** ekranında kartlara veya grafiğe dokunarak saat seç. Sağ üstteki **Senaryo** menüsünde 11 koşulun gündüz ve gece örnekleri var. Saat değiştikçe seçilen saate ait koşul, ikon, ölçümler ve palet güncellenir.
-- **İkonlar** ekranında animasyonları gündüz ve gece önizle. Üç koşulda sunulan alternatifler tarayıcının yerel deposunda saklanır. Sistem hareketi azaltacak şekilde ayarlandığında sabit ikonlar kullanılır.
+- **İkonlar** ekranında animasyonları gündüz ve gece önizle. Çoğunlukla açık koşulundaki ikon tercihi tarayıcının yerel deposunda saklanır. Donan yağmur karışık tanelerle, kar sağanağı açık renkli bulutla gösterilir. Sistem hareketi azaltacak şekilde ayarlandığında sabit ikonlar kullanılır.
 - **Widget** ekranındaki küçük taslak senaryonun güncel koşulunu ve sıcaklığını gösterir. Geniş taslak sonraki üç saatin sıcaklığını, yağış ihtimalini ve yağış miktarını sabit ikonlarla gösterir.
 
 ## Tek dosyayı yeniden aç
@@ -27,7 +27,7 @@ Cloud ortamında **Edit Environment → HTTP Previews** altında 3000 portu tan�
 - `index.html`, `styles.css`, `data.js` ve `app.js` prototipin kaynaklarıdır.
 - `python prototype/build.py` komutu `prototype/weather-app.html` dosyasını yerel kaynaklardan yeniden oluşturur.
 - Saatlik örnekler Open-Meteo alan adlarını kullanır. `weather_code`, `temperature_2m`, `precipitation_probability`, `precipitation` ve `is_day` saatlik kayıtta korunur. **Hava kodu ayrıntısı** ham kodu ve WMO anlamını gösterir. Grafiğin sol eksenindeki miktar ilgili saatte biten bir saatlik aralık için mm cinsindendir. Kar senaryolarında da toplam yağışın su eşdeğeri gösterilir. Yağış ihtimali yüzde olarak ayrı görünür. [Open-Meteo Forecast API](https://open-meteo.com/en/docs)
-- İkonlar Meteocons Filled, `@meteocons/svg` ve `@meteocons/svg-static` 0.1.0 paketlerindendir. Tek taneli kar, üç taneli kar sağanağı ve donan yağmur varyantları Filled kaynaklarından uyarlanmıştır. MIT lisansı `icons/LICENSE` ve tek dosyalık HTML içinde yer alır. [Meteocons kaynak deposu](https://github.com/basmilius/weather-icons)
+- İkonlar Meteocons Filled, `@meteocons/svg` ve `@meteocons/svg-static` 0.1.0 paketlerindendir. Çoğunlukla açık, tek damlalı yağmur, tek taneli kar ve üç taneli kar sağanağı Filled kaynaklarından uyarlanmıştır. Donan yağmur için Filled Sleet kullanılır. MIT lisansı `icons/LICENSE` ve tek dosyalık HTML içinde yer alır. [Meteocons kaynak deposu](https://github.com/basmilius/weather-icons)
 
 ## Tarayıcı testi
 

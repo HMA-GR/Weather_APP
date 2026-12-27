@@ -9,9 +9,7 @@
 </g>
 <g id="Precipitation">
 <g id="Raindrops">
-<path id="Raindrop 1" d="M52 87V90" stroke="#0A5AD4" stroke-width="4" stroke-linecap="round" transform="translate(0, 8)"/>
-<path id="Raindrop 2" d="M64 87V90" stroke="#0A5AD4" stroke-width="4" stroke-linecap="round" transform="translate(0, 0)"/>
-<path id="Raindrop 3" d="M76 87V90" stroke="#0A5AD4" stroke-width="4" stroke-linecap="round" transform="translate(0, 8)"/>
+<path id="Raindrop 2" d="M64 89c-1.4 2.5-3.4 4.5-3.4 6.7a3.4 3.4 0 0 0 6.8 0c0-2.2-2-4.2-3.4-6.7Z" fill="#1475d9" stroke="#e4f5ff" stroke-width=".8" transform="translate(0 9)"/>
 </g>
 </g>
 </g>

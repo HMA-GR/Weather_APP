@@ -21,7 +21,10 @@ p, h1, h2, h3 { margin: 0; }
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse at 86% 8%, var(--hero), transparent 61%),
+    linear-gradient(165deg, var(--bg) 30%, color-mix(in srgb, var(--hero) 33%, var(--bg)));
+  background-size: 100% max(100%, 100dvh);
   box-shadow: 0 0 70px #18112918;
 }
 .app[data-night="true"] { --panel: color-mix(in srgb, var(--bg), #090917 32%); }
