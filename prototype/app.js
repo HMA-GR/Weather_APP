@@ -52,8 +52,12 @@ function choiceFor(code) {
   return Number.isInteger(index) && conditions[code].icons[index] ? index : 0;
 }
 
-function icon(code, day, motion = true, className = '', index = choiceFor(code)) {
-  const name = conditions[code].icons[index].replace('{phase}', day ? 'day' : 'night');
+function iconName(code, day) {
+  return conditions[code].icons[choiceFor(code)].replace('{phase}', day ? 'day' : 'night');
+}
+
+function icon(code, day, motion = true, className = '') {
+  const name = iconName(code, day);
   const mode = motion && !reducedMotion.matches ? 'animation' : 'static';
   const path = `icons/${mode}/${name}.svg`;
   const source = typeof embeddedIcons === 'undefined' ? path : embeddedIcons[path];
@@ -63,12 +67,14 @@ function icon(code, day, motion = true, className = '', index = choiceFor(code))
 function applyPalette() {
   const row = hours[selectedHour];
   const day = Boolean(row.is_day);
-  const colors = conditions[surfaceCode(row)][day ? 'day' : 'night'];
+  const name = iconName(surfaceCode(row), day);
+  const colors = iconPalette(name, day);
   app.dataset.night = String(!day);
-  ['bg', 'hero', 'ink', 'accent'].forEach((name, index) => {
-    document.documentElement.style.setProperty(`--${name}`, colors[index]);
+  app.dataset.weatherIcon = name;
+  Object.entries(colors).forEach(([role, color]) => {
+    document.documentElement.style.setProperty(`--${role}`, color);
   });
-  document.querySelector('meta[name="theme-color"]').content = colors[0];
+  document.querySelector('meta[name="theme-color"]').content = colors.bg;
 }
 
 function phasePicker(action, day) {
@@ -300,6 +306,7 @@ gallery.addEventListener('click', event => {
   if (variant) {
     const { code } = variant.dataset;
     choices[code] = Number(variant.dataset.variant);
+    applyPalette();
     try { localStorage.setItem(storageKey, JSON.stringify(choices)); } catch { /* Keep the in-session selection. */ }
     const card = variant.closest('.gallery-card');
     card.querySelector('img').outerHTML = icon(code, galleryDay);

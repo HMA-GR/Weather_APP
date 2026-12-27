@@ -87,6 +87,7 @@ def flows(page):
     expect(page.locator("#app")).to_have_attribute("data-night", "true")
 
     palettes = set()
+    clear_day = None
     for phase in ("day", "night"):
         for code in (0, 1, 2, 3, 45, 61, 66, 71, 80, 85, 95):
             page.locator("#open-scenarios").click()
@@ -98,7 +99,14 @@ def flows(page):
             expect(page.locator("#app")).to_have_attribute("data-night", str(phase == "night").lower())
             assert page.locator(".hero-icon").evaluate("img => img.decode().then(() => img.naturalWidth)") > 0
             assert readable(page), f"Low contrast for {code} {phase}"
-            palettes.add(page.locator("#app").evaluate("el => getComputedStyle(el).backgroundImage"))
+            gradient = page.locator("#app").evaluate("el => getComputedStyle(el).backgroundImage")
+            palettes.add(gradient)
+            if code == 0 and phase == "day":
+                clear_day = gradient
+            if code == 45:
+                assert page.evaluate("iconPigment.mist === '#D6DFE9'")
+            if code == 95:
+                assert page.evaluate("document.documentElement.style.getPropertyValue('--glow')") == "#F6A823"
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert len(palettes) == 22
 
@@ -112,6 +120,12 @@ def flows(page):
     page.reload()
     page.get_by_role("button", name="İkonlar", exact=True).click()
     expect(page.locator(".variant[data-variant='1'][aria-pressed='true']")).to_have_count(1)
+    page.locator("#open-scenarios").click()
+    page.locator("[data-scenario='1']").click()
+    expect(page.locator("#app")).to_have_attribute("data-weather-icon", "clear-day")
+    assert page.locator("#app").evaluate("el => getComputedStyle(el).backgroundImage") == clear_day
+    page.locator("#open-scenarios").click()
+    page.locator("[data-scenario='61']").click()
 
     page.get_by_role("button", name="Widget", exact=True).click()
     expect(page.locator(".widget-current strong")).to_have_text("18°")

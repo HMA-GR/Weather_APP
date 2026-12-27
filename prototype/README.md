@@ -29,6 +29,20 @@ Cloud ortamında **Edit Environment → HTTP Previews** altında 3000 portu tan�
 - Saatlik örnekler Open-Meteo alan adlarını kullanır. `weather_code`, `temperature_2m`, `precipitation_probability`, `precipitation` ve `is_day` saatlik kayıtta korunur. **Hava kodu ayrıntısı** ham kodu ve WMO anlamını gösterir. Grafiğin sol eksenindeki miktar ilgili saatte biten bir saatlik aralık için mm cinsindendir. Kar senaryolarında da toplam yağışın su eşdeğeri gösterilir. Yağış ihtimali yüzde olarak ayrı görünür. [Open-Meteo Forecast API](https://open-meteo.com/en/docs)
 - İkonlar Meteocons Filled, `@meteocons/svg` ve `@meteocons/svg-static` 0.1.0 paketlerindendir. Çoğunlukla açık, tek damlalı yağmur, tek taneli kar ve üç taneli kar sağanağı Filled kaynaklarından uyarlanmıştır. Donan yağmur için Filled Sleet kullanılır. MIT lisansı `icons/LICENSE` ve tek dosyalık HTML içinde yer alır. [Meteocons kaynak deposu](https://github.com/basmilius/weather-icons)
 
+## Arka plan paletleri
+
+Arka plan rengi ekranda gösterilen Meteocons Filled ikonunun dolgu veya çizgi renklerinden türetilir. Gündüz ikon rengi beyaza, gece kömür grisine karışır. Açık ve koyu tonlar metin kontrastına göre ayarlanır.
+
+| Koşul | İkondan alınan renk ve gerekçe |
+| --- | --- |
+| Açık | Gündüz altın sarısı güneş (#F8AF18), gece mavi hilal (#72B9D5). |
+| Çoğunlukla açık ve parçalı bulutlu | Güneş veya hilal rengi ile bulutun soğuk beyazı (#E6EFFC) karışır. Küçük bulutta güneş veya hilal, parçalı bulutluda bulut daha baskındır. |
+| Kapalı ve sis | Kapalıda bulutun soğuk beyazı (#E6EFFC), siste çizgilerin gri mavisi (#D6DFE9) kullanılır. Hava ikonunun açık çizgilerini göstermek için ana kartın zemini az miktarda koyulaştırılır. |
+| Yağmur ve sağanak | Yağmurda tek damlanın mavisi (#1475D9) bulut beyazıyla yumuşar. Sağanakta daha doygun damla mavisi (#0A5AD4) baskındır. |
+| Donan yağmur | Mavi damla ile açık mavi kar tanesi (#86C3DB), ikondaki karışık taneleri arka plana taşır. |
+| Kar ve kar sağanağı | Bir kar tanesinde bulut beyazı, üç tanede kar tanesinin buz mavisi (#86C3DB) daha baskındır. |
+| Gök gürültülü fırtına | Damla mavisi ana paleti belirler. Şimşeğin kehribarı (#F6A823) ikon çevresinde küçük bir ışık alanı oluşturur. |
+
 ## Tarayıcı testi
 
 Python Playwright ve Chromium ile test edilir. Depo kökünde 3000 portundaki sunucu çalışırken aşağıdaki komutu çalıştır. İstersen test edilecek kaynak URL’yi komutun sonuna ekleyebilirsin.

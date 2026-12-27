@@ -37,29 +37,72 @@ const demoAmounts = { 51: 0.4, 53: 0.8, 55: 1.3, 56: 0.6, 57: 1.7, 61: 1.2, 63: 
   85: 2.8, 86: 4, 95: 6.5, 96: 7.2, 99: 8 };
 
 const conditions = {
-  0: { title: 'Açık', icons: ['clear-{phase}'], raw: [0, 1, 2], temp: 27, probability: 0,
-    day: ['#ffefd1', '#ffd697', '#51300e', '#91400c'], night: ['#1a2349', '#364678', '#f7f2ff', '#d4c7ff'] },
-  1: { title: 'Çoğunlukla açık', icons: ['mostly-clear-{phase}', 'clear-{phase}'], variants: ['Küçük bulutlu', 'Yalın gökyüzü'], raw: [1, 0, 2], temp: 25, probability: 4,
-    day: ['#fff2db', '#f9d49e', '#4b3216', '#8c420b'], night: ['#222846', '#4a4c76', '#faf4ff', '#e0c7ff'] },
-  2: { title: 'Parçalı bulutlu', icons: ['partly-cloudy-{phase}'], raw: [2, 1, 3], temp: 23, probability: 12,
-    day: ['#e3f7ff', '#a7dcf0', '#173c55', '#075c84'], night: ['#20314e', '#3b5c7b', '#f0f8ff', '#aacfff'] },
-  3: { title: 'Kapalı', icons: ['cloudy'], raw: [3, 2, 61], temp: 18, probability: 24,
-    day: ['#edf1f6', '#c8d5e4', '#263952', '#395884'], night: ['#293344', '#516078', '#f0f5ff', '#c8d7f8'] },
-  45: { title: 'Sis', icons: ['mist'], raw: [45, 48, 3], temp: 13, probability: 10,
-    day: ['#f1f2e5', '#d6d9c4', '#3b4031', '#506129'], night: ['#2b342e', '#505e51', '#f4f6eb', '#dbe9aa'] },
-  61: { title: 'Yağmur', icons: ['drizzle'], raw: [63, 65, 53, 61, 3, 80, 2], temp: 18, probability: 72,
-    day: ['#dfebff', '#a9c3ed', '#182e51', '#1c508e'], night: ['#172843', '#364d78', '#f2f6ff', '#adcfff'] },
-  66: { title: 'Donan yağmur', icons: ['mixed-grains'], raw: [66, 57, 67, 71], temp: -1, probability: 75,
-    day: ['#edf0ff', '#c7cef5', '#293361', '#384e9f'], night: ['#252e50', '#414e7f', '#f1f4ff', '#c5cfff'] },
-  71: { title: 'Kar', icons: ['snow-single'], raw: [71, 73, 75, 77, 3], temp: -3, probability: 69,
-    day: ['#e9faff', '#afe4ef', '#173b49', '#006272'], night: ['#163640', '#2d5964', '#ecfcff', '#a1edf1'] },
-  80: { title: 'Sağanak', icons: ['rain'], raw: [81, 82, 80, 3, 63], temp: 15, probability: 88,
-    day: ['#e8eeff', '#b4c5f5', '#232f59', '#304b99'], night: ['#202a50', '#384872', '#f1f5ff', '#becbff'] },
-  85: { title: 'Kar sağanağı', icons: ['snow-flurry'], raw: [85, 86, 71, 3], temp: -5, probability: 89,
-    day: ['#e7f8f7', '#ace6e2', '#153d40', '#00675e'], night: ['#153b3d', '#2d6163', '#effffc', '#a0f4df'] },
-  95: { title: 'Gök gürültülü fırtına', icons: ['thunderstorms-rain'], raw: [95, 96, 99, 82, 3], temp: 16, probability: 95,
-    day: ['#f4e9ff', '#d3b7eb', '#432653', '#6b3388'], night: ['#382646', '#614075', '#fff3ff', '#f1c7ff'] },
+  0: { title: 'Açık', icons: ['clear-{phase}'], raw: [0, 1, 2], temp: 27, probability: 0 },
+  1: { title: 'Çoğunlukla açık', icons: ['mostly-clear-{phase}', 'clear-{phase}'], variants: ['Küçük bulutlu', 'Yalın gökyüzü'], raw: [1, 0, 2], temp: 25, probability: 4 },
+  2: { title: 'Parçalı bulutlu', icons: ['partly-cloudy-{phase}'], raw: [2, 1, 3], temp: 23, probability: 12 },
+  3: { title: 'Kapalı', icons: ['cloudy'], raw: [3, 2, 61], temp: 18, probability: 24 },
+  45: { title: 'Sis', icons: ['mist'], raw: [45, 48, 3], temp: 13, probability: 10 },
+  61: { title: 'Yağmur', icons: ['drizzle'], raw: [63, 65, 53, 61, 3, 80, 2], temp: 18, probability: 72 },
+  66: { title: 'Donan yağmur', icons: ['mixed-grains'], raw: [66, 57, 67, 71], temp: -1, probability: 75 },
+  71: { title: 'Kar', icons: ['snow-single'], raw: [71, 73, 75, 77, 3], temp: -3, probability: 69 },
+  80: { title: 'Sağanak', icons: ['rain'], raw: [81, 82, 80, 3, 63], temp: 15, probability: 88 },
+  85: { title: 'Kar sağanağı', icons: ['snow-flurry'], raw: [85, 86, 71, 3], temp: -5, probability: 89 },
+  95: { title: 'Gök gürültülü fırtına', icons: ['thunderstorms-rain'], raw: [95, 96, 99, 82, 3], temp: 16, probability: 95 },
 };
+
+// Meteocons Filled fills and strokes from icons/static, kept as exact sRGB values.
+const pigment = {
+  sun: '#F8AF18',
+  moon: '#72B9D5',
+  cloud: '#E6EFFC',
+  mist: '#D6DFE9',
+  drizzle: '#1475D9',
+  rain: '#0A5AD4',
+  snow: '#86C3DB',
+  lightning: '#F6A823',
+};
+const paper = '#ffffff';
+const charcoal = '#121315';
+
+function mixColor(base, pigment, weight) {
+  const channels = value => value.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+  const tint = channels(pigment);
+  return '#' + channels(base).map((channel, index) =>
+    Math.round(channel + (tint[index] - channel) * weight).toString(16).padStart(2, '0')
+  ).join('');
+}
+
+// Use the dominant form first, with small contributions from secondary forms.
+const iconPigment = {
+  'clear-day': pigment.sun,
+  'clear-night': pigment.moon,
+  'mostly-clear-day': mixColor(pigment.sun, pigment.cloud, .25),
+  'mostly-clear-night': mixColor(pigment.moon, pigment.cloud, .25),
+  'partly-cloudy-day': mixColor(pigment.cloud, pigment.sun, .26),
+  'partly-cloudy-night': mixColor(pigment.cloud, pigment.moon, .36),
+  cloudy: pigment.cloud,
+  mist: pigment.mist,
+  drizzle: mixColor(pigment.cloud, pigment.drizzle, .60),
+  rain: pigment.rain,
+  'mixed-grains': mixColor(pigment.snow, pigment.rain, .32),
+  'snow-single': mixColor(pigment.cloud, pigment.snow, .52),
+  'snow-flurry': mixColor(pigment.cloud, pigment.snow, .82),
+  'thunderstorms-rain': mixColor(pigment.cloud, pigment.rain, .75),
+};
+
+function iconPalette(name, isDay) {
+  const tint = iconPigment[name];
+  const base = isDay ? paper : charcoal;
+  // Cloud and fog need a slightly deeper neutral field to show their pale edges.
+  const paleSky = name === 'cloudy' || name === 'mist';
+  return {
+    bg: mixColor(base, tint, isDay ? .16 : .14),
+    hero: isDay && paleSky ? mixColor(tint, charcoal, .09) : mixColor(base, tint, isDay ? .43 : .29),
+    ink: mixColor(isDay ? charcoal : paper, tint, isDay ? .12 : .08),
+    accent: mixColor(isDay ? charcoal : paper, tint, isDay ? .37 : .43),
+    glow: name === 'thunderstorms-rain' ? pigment.lightning : tint,
+  };
+}
 
 // Mock hourly fixtures mirror Open-Meteo fields. is_day applies to each hour.
 // The first record represents the current hour for the selected scenario.
