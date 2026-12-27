@@ -1,0 +1,40 @@
+# Weather_APP tasarım prototipi
+
+Android telefon ekranları için Türkçe bir web prototipi. İstanbul’a ait örnek verilerle üç ekranı deneyebilirsin.
+
+- **Tahmin** ekranında kartlara veya grafiğe dokunarak saat seç. Sağ üstteki **Senaryo** menüsünde 11 koşulun gündüz ve gece örnekleri var. Saat değiştikçe seçilen saate ait koşul, ikon, ölçümler ve palet güncellenir.
+- **İkonlar** ekranında animasyonları gündüz ve gece önizle. Üç koşulda sunulan alternatifler tarayıcının yerel deposunda saklanır. Sistem hareketi azaltacak şekilde ayarlandığında sabit ikonlar kullanılır.
+- **Widget** ekranındaki küçük taslak senaryonun güncel koşulunu ve sıcaklığını gösterir. Geniş taslak sonraki üç saatin sıcaklığını, yağış ihtimalini ve yağış miktarını sabit ikonlarla gösterir.
+
+## Tek dosyayı yeniden aç
+
+GitHub’da [weather-app.html](weather-app.html) dosyasını açıp **Download raw file** düğmesiyle indir. İndirdiğin HTML dosyasını Chrome veya başka bir güncel tarayıcıda aç. CSS, JavaScript ve SVG ikonlar dosyanın içinde bulunur. Dosyayı çevrimdışı kullanabilir ve başka bir klasöre taşıyabilirsin. İkon tercihleri aynı tarayıcıda saklanır. Tarayıcı yerel dosyalara depolama izni vermiyorsa tercihler o oturum boyunca geçerlidir.
+
+## Cloud’da çalıştır
+
+Depoyu Cloud çalışma alanında aç, main dalını getir ve depo kökünden sunucuyu başlat.
+
+~~~sh
+git switch main
+git pull --ff-only
+python -m http.server 3000 --bind 0.0.0.0
+~~~
+
+Cloud ortamında **Edit Environment → HTTP Previews** altında 3000 portu tanımlıysa bu portun önizleme bağlantısında `/prototype/` yolunu aç. Tek dosyalık sürüm aynı sunucuda `/prototype/weather-app.html` yolunda. Yeni bir Cloud oturumunda sunucuyu aynı komutla yeniden başlatabilirsin.
+
+## Kaynak ve yeniden derleme
+
+- `index.html`, `styles.css`, `data.js` ve `app.js` prototipin kaynaklarıdır.
+- `python prototype/build.py` komutu `prototype/weather-app.html` dosyasını yerel kaynaklardan yeniden oluşturur.
+- Saatlik örnekler Open-Meteo alan adlarını kullanır. `weather_code`, `temperature_2m`, `precipitation_probability`, `precipitation` ve `is_day` saatlik kayıtta korunur. **Hava kodu ayrıntısı** ham kodu ve WMO anlamını gösterir. Grafiğin sol eksenindeki miktar ilgili saatte biten bir saatlik aralık için mm cinsindendir. Kar senaryolarında da toplam yağışın su eşdeğeri gösterilir. Yağış ihtimali yüzde olarak ayrı görünür. [Open-Meteo Forecast API](https://open-meteo.com/en/docs)
+- İkonlar Meteocons Filled, `@meteocons/svg` ve `@meteocons/svg-static` 0.1.0 paketlerindendir. Tek taneli kar, üç taneli kar sağanağı ve donan yağmur varyantları Filled kaynaklarından uyarlanmıştır. MIT lisansı `icons/LICENSE` ve tek dosyalık HTML içinde yer alır. [Meteocons kaynak deposu](https://github.com/basmilius/weather-icons)
+
+## Tarayıcı testi
+
+Python Playwright ve Chromium ile test edilir. Depo kökünde 3000 portundaki sunucu çalışırken aşağıdaki komutu çalıştır. İstersen test edilecek kaynak URL’yi komutun sonuna ekleyebilirsin.
+
+~~~sh
+python prototype/test_prototype.py
+~~~
+
+Test, 360 ve 412 piksel telefon genişliklerinde sekmeleri, grafiği ve saat seçimini, 22 paleti ve metin kontrastını, animasyonlu ikonları, kalıcı ikon tercihlerini ve sabit widget ikonlarını denetler. Tek dosyayı yalıtılmış bir klasörde, tarayıcının ağı kapalıyken açar. Yönetilen Chromium yerel dosya adresini engellerse test aynı dosyanın içeriğini tarayıcıya bellekten verir ve başka kaynak isteği olmadığını doğrular.

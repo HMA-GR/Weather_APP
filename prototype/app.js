@@ -1,0 +1,315 @@
+'use strict';
+
+const glyphs = {
+  pin: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--panel)"/><circle cx="15" cy="17" r="2.5" fill="var(--panel)"/>',
+  forecast: '<path d="M3 17l5-6 4 3 7-8M16 6h3v3"/><path d="M3 21h18"/>',
+  sparkles: '<path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8L10 3ZM18 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z"/>',
+  widget: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18m-11 0v10"/>',
+  day: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  night: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
+  drop: '<path d="M12 2C9 7 5 11 5 15a7 7 0 1 0 14 0c0-4-4-8-7-13Z"/><path d="M8 15a4 4 0 0 0 4 4"/>',
+  gauge: '<path d="M7 3h10v14a5 5 0 1 1-10 0V3Zm6 4h4m-4 4h4m-4 4h4"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+};
+
+function glyph(name) {
+  return `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyphs[name]}</svg>`;
+}
+
+const app = document.querySelector('#app');
+const forecast = document.querySelector('#forecast');
+const gallery = document.querySelector('#icons');
+const widget = document.querySelector('#widget');
+const dialog = document.querySelector('#scenarios');
+const scenarioOptions = document.querySelector('#scenario-options');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const storageKey = 'weather-app-icon-variants';
+const formatMm = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+const hourLabel = row => row.time.slice(11, 16);
+const dateLabel = row => row.time.slice(0, 10) === hours[0].time.slice(0, 10) ? 'Bugün' : 'Yarın';
+const surfaceCode = row => weather[row.weather_code][0];
+const mm = value => `${formatMm.format(value)} mm`;
+const degrees = value => `${value}°`;
+
+let choices = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved && typeof saved === 'object') choices = saved;
+} catch {
+  // Storage may be unavailable in private browsing or when opened as a local file.
+}
+
+let scenarioCode = 61;
+let scenarioDay = true;
+let galleryDay = true;
+let selectedHour = 0;
+let activeTab = 'forecast';
+let hours = demoHours(scenarioCode, scenarioDay);
+
+function choiceFor(code) {
+  const index = choices[code];
+  return Number.isInteger(index) && conditions[code].icons[index] ? index : 0;
+}
+
+function icon(code, day, motion = true, className = '', index = choiceFor(code)) {
+  const name = conditions[code].icons[index].replace('{phase}', day ? 'day' : 'night');
+  const mode = motion && !reducedMotion.matches ? 'animation' : 'static';
+  const path = `icons/${mode}/${name}.svg`;
+  const source = typeof embeddedIcons === 'undefined' ? path : embeddedIcons[path];
+  return `<img class="weather-icon ${className}" src="${source}" alt="" width="128" height="128" draggable="false">`;
+}
+
+function applyPalette() {
+  const row = hours[selectedHour];
+  const day = Boolean(row.is_day);
+  const colors = conditions[surfaceCode(row)][day ? 'day' : 'night'];
+  app.dataset.night = String(!day);
+  ['bg', 'hero', 'ink', 'accent'].forEach((name, index) => {
+    document.documentElement.style.setProperty(`--${name}`, colors[index]);
+  });
+  document.querySelector('meta[name="theme-color"]').content = colors[0];
+}
+
+function phasePicker(action, day) {
+  return `<div class="phase-picker" role="group" aria-label="Günün bölümü">
+    <button type="button" data-${action}="day" aria-pressed="${day}">${glyph('day')} Gündüz</button>
+    <button type="button" data-${action}="night" aria-pressed="${!day}">${glyph('night')} Gece</button>
+  </div>`;
+}
+
+function renderForecast() {
+  forecast.innerHTML = `
+    <div class="hero" id="hour-hero" aria-live="polite" aria-atomic="true"></div>
+    <div class="hour-section">
+      <div class="section-head"><h2>Saatlik görünüm</h2><p>İstanbul saati</p></div>
+      <div class="hour-list" role="group" aria-label="Tahmin saati">
+        ${hours.map((row, index) => `<button class="hour" type="button" data-hour="${index}"
+          aria-label="${dateLabel(row)} ${hourLabel(row)}, ${conditions[surfaceCode(row)].title}, ${row.temperature_2m} °C, yağış ihtimali yüzde ${row.precipitation_probability}, miktar ${mm(row.precipitation)}" aria-pressed="${index === selectedHour}">
+          <span>${index === 0 ? 'Şimdi' : hourLabel(row)}</span>${icon(surfaceCode(row), row.is_day, false)}
+          <strong>${degrees(row.temperature_2m)}</strong><small>%${row.precipitation_probability}</small>
+        </button>`).join('')}
+      </div>
+      <div class="chart-card">
+        <div class="chart-key"><span><i></i>Yağış (mm)</span><span><i></i>Sıcaklık (°C)</span></div>
+        <div id="hour-chart"></div>
+        <p class="chart-caption" id="rain-interval"></p>
+      </div>
+      <details class="details">
+        <summary>Hava kodu ayrıntısı</summary>
+        <p id="raw-code"></p>
+      </details>
+    </div>`;
+  updateHour();
+  revealHour(false);
+}
+
+const chartLeft = 30;
+const chartWidth = 260;
+const chartStep = chartWidth / 24;
+
+function chart() {
+  const rainMax = Math.max(1, Math.ceil(Math.max(...hours.map(row => row.precipitation)) / 2) * 2);
+  const min = Math.floor(Math.min(...hours.map(row => row.temperature_2m)) / 2) * 2 - 2;
+  const max = Math.ceil(Math.max(...hours.map(row => row.temperature_2m)) / 2) * 2 + 2;
+  const x = index => chartLeft + (index + 0.5) * chartStep;
+  const y = value => 102 - 89 * (value - min) / (max - min);
+  const ticks = Array.from({ length: 5 }, (_, i) => {
+    const step = i / 4;
+    const height = 102 - step * 89;
+    const right = min + (max - min) * step;
+    return `<line x1="${chartLeft}" x2="${chartLeft + chartWidth}" y1="${height}" y2="${height}"/>
+      <text x="25" y="${height + 3}" text-anchor="end">${formatMm.format(rainMax * step)}</text>
+      <text x="297" y="${height + 3}">${formatMm.format(right)}</text>`;
+  }).join('');
+  const labels = [0, 4, 8, 12, 16, 20, 23].map(index =>
+    `<text x="${x(index)}" y="119" text-anchor="middle">${hourLabel(hours[index]).slice(0, 2)}</text>`).join('');
+  const columns = hours.map((row, index) => {
+    const height = 89 * row.precipitation / rainMax;
+    return `<rect class="column" x="${x(index) - 3.4}" y="${102 - height}" width="6.8" height="${height}" rx="2"/>`;
+  }).join('');
+  const line = hours.map((row, index) => `${x(index)},${y(row.temperature_2m)}`).join(' ');
+  const marker = x(selectedHour);
+  return `<svg class="chart" viewBox="0 0 322 123" role="img" aria-label="Saatlik tahmin grafiği. Sol eksen yağış miktarı, milimetre. Sağ eksen sıcaklık, santigrat derece. Aynı değerler saatlik düğmelerde bulunur.">
+    <g class="grid">${ticks}</g>${columns}
+    <line class="cursor" x1="${marker}" x2="${marker}" y1="9" y2="102"/>
+    <polyline class="temperature" points="${line}"/>
+    <circle class="dot" cx="${marker}" cy="${y(hours[selectedHour].temperature_2m)}" r="3.8"/>
+    ${labels}</svg>`;
+}
+
+function updateHour() {
+  const row = hours[selectedHour];
+  const code = surfaceCode(row);
+  const phase = row.is_day ? 'Gündüz' : 'Gece';
+  const startHour = String((Number(hourLabel(row).slice(0, 2)) + 23) % 24).padStart(2, '0');
+  applyPalette();
+  document.querySelector('#hour-hero').innerHTML = `
+    <p class="hero-top">${glyph(row.is_day ? 'day' : 'night')} ${dateLabel(row)} · ${hourLabel(row)} · ${phase}</p>
+    <div class="hero-summary">
+      ${icon(code, row.is_day, true, 'hero-icon')}
+      <div class="temp">${row.temperature_2m}<span>°C</span></div>
+      <h1 class="condition">${conditions[code].title}</h1>
+    </div>
+    <div class="metrics">
+      <div class="metric">${glyph('drop')}<span class="metric-label">Yağış ihtimali</span><strong>%${row.precipitation_probability}</strong></div>
+      <div class="metric">${glyph('gauge')}<span class="metric-label">Beklenen yağış</span><strong>${mm(row.precipitation)}</strong></div>
+    </div>`;
+  document.querySelector('#hour-chart').innerHTML = chart();
+  document.querySelector('#rain-interval').textContent = `${startHour}:00–${hourLabel(row)} aralığında %${row.precipitation_probability} yağış ihtimali`;
+  document.querySelector('#raw-code').textContent = `Open-Meteo weather_code ${row.weather_code} · ${weather[row.weather_code][1]}`;
+  forecast.querySelectorAll('[data-hour]').forEach(button => {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.hour) === selectedHour));
+  });
+}
+
+function revealHour(smooth) {
+  const list = forecast.querySelector('.hour-list');
+  const button = list.querySelector('[aria-pressed="true"]');
+  const listBounds = list.getBoundingClientRect();
+  const buttonBounds = button.getBoundingClientRect();
+  if (buttonBounds.left < listBounds.left || buttonBounds.right > listBounds.right) {
+    const left = list.scrollLeft + buttonBounds.left - listBounds.left - (list.clientWidth - button.offsetWidth) / 2;
+    list.scrollTo({ left, behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant' });
+  }
+}
+
+function renderGallery() {
+  gallery.innerHTML = `<h1 class="section-title">Hava ikonları</h1>
+    <p class="section-copy">Meteocons Filled animasyonlarını gündüz ve gece önizle. Seçtiğin alternatif uygulama ve widget’ta kullanılır.</p>
+    ${phasePicker('preview-phase', galleryDay)}
+    <div class="gallery">${Object.entries(conditions).map(([code, condition]) => `
+      <article class="gallery-card">
+        ${icon(code, galleryDay)}
+        <h3>${condition.title}</h3>
+        ${condition.variants ? `<div class="variants" role="group" aria-label="${condition.title} alternatifleri">
+          ${condition.variants.map((label, index) => `<button class="variant" data-variant="${index}" data-code="${code}"
+            type="button" aria-pressed="${index === choiceFor(code)}">${label}</button>`).join('')}
+        </div>` : ''}
+      </article>`).join('')}</div>`;
+}
+
+function renderWidget() {
+  const current = hours[0];
+  const code = surfaceCode(current);
+  widget.innerHTML = `<h1 class="section-title">Ana ekran widget’ı</h1>
+    <p class="section-copy">Android ana ekranı için iki boyutta, sabit ikonlu önizleme.</p>
+    <div class="wallpaper">
+      <h2 class="widget-label">Küçük · 2 × 2</h2>
+      <div class="widget-box widget-small">
+        <p class="widget-city">İstanbul</p>
+        <div class="widget-current"><strong>${degrees(current.temperature_2m)}</strong>${icon(code, current.is_day, false)}</div>
+        <p class="widget-condition">${conditions[code].title}</p>
+      </div>
+      <h2 class="widget-label">Geniş · 4 × 2</h2>
+      <div class="widget-box">
+        <p class="widget-city">İstanbul · Sonraki üç saat</p>
+        <div class="widget-hours">${hours.slice(1, 4).map(row => `<div class="widget-hour">
+          <time datetime="${row.time}">${hourLabel(row)}</time>
+          ${icon(surfaceCode(row), row.is_day, false)}
+          <strong>${degrees(row.temperature_2m)}</strong>
+          <span aria-label="Yağış ihtimali yüzde ${row.precipitation_probability}">%${row.precipitation_probability}</span>
+          <span aria-label="Beklenen yağış ${mm(row.precipitation)}">${mm(row.precipitation)}</span>
+        </div>`).join('')}</div>
+        <p class="widget-key">% Yağış ihtimali · mm Yağış miktarı</p>
+      </div>
+    </div>`;
+}
+
+function renderScenarios() {
+  scenarioOptions.innerHTML = `${phasePicker('scenario-phase', scenarioDay)}
+    <div class="scenario-list" role="group" aria-label="Hava koşulu">
+      ${Object.entries(conditions).map(([code, condition]) => `<button class="scenario-option" type="button" data-scenario="${code}" aria-pressed="${Number(code) === scenarioCode}">
+        ${icon(code, scenarioDay, false)}${condition.title}
+      </button>`).join('')}
+    </div>`;
+}
+
+function changeScenario() {
+  selectedHour = 0;
+  hours = demoHours(scenarioCode, scenarioDay);
+  applyPalette();
+  if (activeTab === 'forecast') renderForecast();
+  if (activeTab === 'widget') renderWidget();
+}
+
+function showTab(tab) {
+  activeTab = tab;
+  [forecast, gallery, widget].forEach(panel => { panel.hidden = panel.id !== tab; });
+  app.querySelectorAll('[data-tab]').forEach(button => {
+    if (button.dataset.tab === tab) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  if (tab === 'forecast') renderForecast();
+  if (tab === 'icons') renderGallery();
+  if (tab === 'widget') renderWidget();
+  window.scrollTo(0, 0);
+}
+
+app.querySelectorAll('[data-glyph]').forEach(element => {
+  element.innerHTML = glyph(element.dataset.glyph);
+});
+document.querySelector('#open-scenarios').addEventListener('click', () => {
+  renderScenarios();
+  dialog.showModal();
+});
+app.querySelector('.bottom-nav').addEventListener('click', event => {
+  const button = event.target.closest('[data-tab]');
+  if (button) showTab(button.dataset.tab);
+});
+scenarioOptions.addEventListener('click', event => {
+  const phase = event.target.closest('[data-scenario-phase]');
+  const option = event.target.closest('[data-scenario]');
+  if (phase) {
+    scenarioDay = phase.dataset.scenarioPhase === 'day';
+    changeScenario();
+    renderScenarios();
+    scenarioOptions.querySelector('[aria-pressed="true"]').focus();
+  }
+  if (option) {
+    scenarioCode = Number(option.dataset.scenario);
+    changeScenario();
+    dialog.close();
+    window.scrollTo(0, 0);
+  }
+});
+forecast.addEventListener('click', event => {
+  const hour = event.target.closest('[data-hour]');
+  const graph = event.target.closest('.chart');
+  if (hour) selectedHour = Number(hour.dataset.hour);
+  else if (graph) {
+    const bounds = graph.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) * 322 / bounds.width;
+    selectedHour = Math.max(0, Math.min(hours.length - 1, Math.floor((x - chartLeft) / chartStep)));
+  } else return;
+  updateHour();
+  revealHour(true);
+});
+gallery.addEventListener('click', event => {
+  const phase = event.target.closest('[data-preview-phase]');
+  const variant = event.target.closest('[data-variant]');
+  if (phase) {
+    galleryDay = phase.dataset.previewPhase === 'day';
+    gallery.querySelectorAll('[data-preview-phase]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button === phase));
+    });
+    gallery.querySelectorAll('.gallery-card img').forEach((image, index) => {
+      image.outerHTML = icon(Object.keys(conditions)[index], galleryDay);
+    });
+  }
+  if (variant) {
+    const { code } = variant.dataset;
+    choices[code] = Number(variant.dataset.variant);
+    try { localStorage.setItem(storageKey, JSON.stringify(choices)); } catch { /* Keep the in-session selection. */ }
+    const card = variant.closest('.gallery-card');
+    card.querySelector('img').outerHTML = icon(code, galleryDay);
+    card.querySelectorAll('[data-variant]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button === variant));
+    });
+  }
+});
+reducedMotion.addEventListener('change', () => {
+  if (activeTab === 'forecast') updateHour();
+  if (activeTab === 'icons') renderGallery();
+});
+renderForecast();
