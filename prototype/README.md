@@ -2,13 +2,13 @@
 
 Android telefon ekranları için Türkçe bir web prototipi. İstanbul’a ait örnek verilerle üç ekranı deneyebilirsin.
 
-- **Tahmin** ekranında kartlara veya grafiğe dokunarak saat seç. Sağ üstteki **Senaryo** menüsünde 11 koşulun gündüz ve gece örnekleri var. Saat değiştikçe seçilen saate ait koşul, ikon, ölçümler ve palet güncellenir. Üst kartta yağış ihtimali %0 ise beklenen miktar görünmez.
-- **İkonlar** ekranında animasyonları gündüz ve gece önizle. Çoğunlukla açık koşulundaki ikon tercihi tarayıcının yerel deposunda saklanır. Donan yağmur iki kar tanesi ve iki yağmur damlasıyla, kar sağanağı açık renkli bulutla gösterilir. Sistem hareketi azaltacak şekilde ayarlandığında sabit ikonlar kullanılır.
+- **Tahmin** ekranında kartlara veya grafiğe dokunarak saat seç. Sağ üstteki **Senaryo** menüsünde 11 koşulun gündüz ve gece örnekleri var. Saat değiştikçe seçilen saate ait koşul, ikon, ölçümler ve palet güncellenir. Üst kartta yağış ihtimali %0 ise beklenen miktar görünmez. Grafiğin altında bugünkü ay evresi ve ay/güneş doğuş ve batış saatleri, sonraki 5 günün tahmini ve seçili saat için veri varsa görüş mesafesi yer alır. Tarihler İstanbul takvimine göre gösterilir. Hava ve astronomi değerleri örnek veridir.
+- **İkonlar** ekranında animasyonları gündüz ve gece önizle. Çoğunlukla açık koşulunda gündüz ve gece küçük bulutlu ikon kullanılır. Donan yağmur iki kar tanesi ve iki yağmur damlasıyla, kar sağanağı açık renkli bulutla gösterilir. Sistem hareketi azaltacak şekilde ayarlandığında sabit ikonlar kullanılır.
 - **Widget** ekranındaki küçük taslak senaryonun güncel koşulunu ve sıcaklığını gösterir. Geniş taslak sonraki üç saatin sıcaklığını, yağış ihtimalini ve yağış miktarını sabit ikonlarla gösterir.
 
 ## Tek dosyayı yeniden aç
 
-GitHub’da [weather-app.html](weather-app.html) dosyasını açıp **Download raw file** düğmesiyle indir. İndirdiğin HTML dosyasını Chrome veya başka bir güncel tarayıcıda aç. CSS, JavaScript ve SVG ikonlar dosyanın içinde bulunur. Dosyayı çevrimdışı kullanabilir ve başka bir klasöre taşıyabilirsin. İkon tercihleri aynı tarayıcıda saklanır. Tarayıcı yerel dosyalara depolama izni vermiyorsa tercihler o oturum boyunca geçerlidir.
+GitHub’da [weather-app.html](weather-app.html) dosyasını açıp **Download raw file** düğmesiyle indir. İndirdiğin HTML dosyasını Chrome veya başka bir güncel tarayıcıda aç. CSS, JavaScript ve SVG ikonlar dosyanın içinde bulunur. Dosyayı çevrimdışı kullanabilir ve başka bir klasöre taşıyabilirsin.
 
 ## Cloud’da çalıştır
 
@@ -51,4 +51,4 @@ Python Playwright ve Chromium ile test edilir. Depo kökünde 3000 portundaki su
 python prototype/test_prototype.py
 ~~~
 
-Test, 360 ve 412 piksel telefon genişliklerinde sekmeleri, grafiği ve saat seçimini, 22 paleti ve metin kontrastını, animasyonlu ikonları, kalıcı ikon tercihlerini ve sabit widget ikonlarını denetler. Tek dosyayı yalıtılmış bir klasörde, tarayıcının ağı kapalıyken açar. Yönetilen Chromium yerel dosya adresini engellerse test aynı dosyanın içeriğini tarayıcıya bellekten verir ve başka kaynak isteği olmadığını doğrular.
+Test, 360 ve 412 piksel telefon genişliklerinde sekmeleri, grafiği ve saat seçimini, 22 paleti ve metin kontrastını, animasyonlu ikonları, grafik altındaki tahmin bölümlerini ve sabit widget ikonlarını denetler. Tek dosyayı yalıtılmış bir klasörde, tarayıcının ağı kapalıyken açar. Yönetilen Chromium yerel dosya adresini engellerse test aynı dosyanın içeriğini tarayıcıya bellekten verir ve başka kaynak isteği olmadığını doğrular.

@@ -37,17 +37,17 @@ const demoAmounts = { 51: 0.4, 53: 0.8, 55: 1.3, 56: 0.6, 57: 1.7, 61: 1.2, 63: 
   85: 2.8, 86: 4, 95: 6.5, 96: 7.2, 99: 8 };
 
 const conditions = {
-  0: { title: 'Açık', icons: ['clear-{phase}'], raw: [0, 1, 2], temp: 27, probability: 0 },
-  1: { title: 'Çoğunlukla açık', icons: ['mostly-clear-{phase}', 'clear-{phase}'], variants: ['Küçük bulutlu', 'Yalın gökyüzü'], raw: [1, 0, 2], temp: 25, probability: 4 },
-  2: { title: 'Parçalı bulutlu', icons: ['partly-cloudy-{phase}'], raw: [2, 1, 3], temp: 23, probability: 12 },
-  3: { title: 'Kapalı', icons: ['cloudy'], raw: [3, 2, 61], temp: 18, probability: 24 },
-  45: { title: 'Sis', icons: ['mist'], raw: [45, 48, 3], temp: 13, probability: 10 },
-  61: { title: 'Yağmur', icons: ['drizzle'], raw: [63, 65, 53, 61, 3, 80, 2], temp: 18, probability: 72 },
-  66: { title: 'Donan yağmur', icons: ['mixed-grains'], raw: [66, 57, 67, 71], temp: -1, probability: 75 },
-  71: { title: 'Kar', icons: ['snow-single'], raw: [71, 73, 75, 77, 3], temp: -3, probability: 69 },
-  80: { title: 'Sağanak', icons: ['rain'], raw: [81, 82, 80, 3, 63], temp: 15, probability: 88 },
-  85: { title: 'Kar sağanağı', icons: ['snow-flurry'], raw: [85, 86, 71, 3], temp: -5, probability: 89 },
-  95: { title: 'Gök gürültülü fırtına', icons: ['thunderstorms-rain'], raw: [95, 96, 99, 82, 3], temp: 16, probability: 95 },
+  0: { title: 'Açık', icon: 'clear-{phase}', raw: [0, 1, 2], temp: 27, probability: 0 },
+  1: { title: 'Çoğunlukla açık', icon: 'mostly-clear-{phase}', raw: [1, 0, 2], temp: 25, probability: 4 },
+  2: { title: 'Parçalı bulutlu', icon: 'partly-cloudy-{phase}', raw: [2, 1, 3], temp: 23, probability: 12 },
+  3: { title: 'Kapalı', icon: 'cloudy', raw: [3, 2, 61], temp: 18, probability: 24 },
+  45: { title: 'Sis', icon: 'mist', raw: [45, 48, 3], temp: 13, probability: 10 },
+  61: { title: 'Yağmur', icon: 'drizzle', raw: [63, 65, 53, 61, 3, 80, 2], temp: 18, probability: 72 },
+  66: { title: 'Donan yağmur', icon: 'mixed-grains', raw: [66, 57, 67, 71], temp: -1, probability: 75 },
+  71: { title: 'Kar', icon: 'snow-single', raw: [71, 73, 75, 77, 3], temp: -3, probability: 69 },
+  80: { title: 'Sağanak', icon: 'rain', raw: [81, 82, 80, 3, 63], temp: 15, probability: 88 },
+  85: { title: 'Kar sağanağı', icon: 'snow-flurry', raw: [85, 86, 71, 3], temp: -5, probability: 89 },
+  95: { title: 'Gök gürültülü fırtına', icon: 'thunderstorms-rain', raw: [95, 96, 99, 82, 3], temp: 16, probability: 95 },
 };
 
 // Meteocons Filled fills and strokes from icons/static, kept as exact sRGB values.
@@ -104,11 +104,39 @@ function iconPalette(name, isDay) {
   };
 }
 
+// Dates follow Istanbul's calendar; the weather and astronomical values are fixtures.
+const istanbulDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const demoToday = istanbulDate.format(new Date());
+const demoSky = { phase: 'İlk dördün', moonrise: '12:46', moonset: '23:58', sunrise: '07:00', sunset: '18:00' };
+const demoVisibility = {
+  0: 25000, 1: 22000, 2: 20000, 3: 16000, 45: 900, 48: 400, 53: 10000,
+  61: 10000, 63: 7500, 65: 4000, 66: 3200, 71: 2400, 81: 3500, 85: 1100, 95: 2500,
+};
+
+function demoDate(offset) {
+  const date = new Date(demoToday + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function demoDays(code) {
+  const condition = conditions[code];
+  return [0, 2, -1, 1, 3].map((change, index) => ({
+    date: demoDate(index + 1),
+    weather_code: condition.raw[(index + 1) % condition.raw.length],
+    temperature_2m_min: condition.temp + change - 6,
+    temperature_2m_max: condition.temp + change + 2,
+  }));
+}
+
 // Mock hourly fixtures mirror Open-Meteo fields. is_day applies to each hour.
 // The first record represents the current hour for the selected scenario.
 function demoHours(code, day) {
   const condition = conditions[code];
   const start = day ? 14 : 21;
+  const dates = [demoToday, demoDate(1)];
   const rainShape = [1, 1.55, 0.85, 0.48, 0, 1.2, 0, 0.14, 0, 0, 0.1, 0];
   const tempShape = [0, 1, 1, 0, -1, -2, -3, -3, -4, -4, -3, -3, -2, -2, -2, -1, 0, 1, 2, 3, 3, 2, 1, 0];
   return Array.from({ length: 24 }, (_, index) => {
@@ -117,12 +145,13 @@ function demoHours(code, day) {
     const moisture = demoAmounts[weather_code] ?? 0;
     const probability = condition.probability + (index ? (index * 13) % 31 - 12 : 0);
     return {
-      time: `2026-12-${start + index < 24 ? 26 : 27}T${String(hour).padStart(2, '0')}:00`,
+      time: `${dates[Math.floor((start + index) / 24)]}T${String(hour).padStart(2, '0')}:00`,
       weather_code,
       is_day: Number(hour >= 7 && hour < 18),
       temperature_2m: condition.temp + tempShape[index] - (day ? 0 : 4),
       precipitation_probability: Math.max(0, Math.min(moisture ? 100 : 30, probability)),
       precipitation: Number((moisture * rainShape[index % rainShape.length]).toFixed(1)),
+      visibility: demoVisibility[weather_code] ?? null,
     };
   });
 }

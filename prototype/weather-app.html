@@ -130,21 +130,22 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .hour-list { display: flex; overflow-x: auto; gap: 6px; padding: 2px 2px 7px; scrollbar-width: thin; scrollbar-color: var(--bars) transparent; }
 .hour {
   flex: 0 0 calc((100% - 27px) / 5);
-  min-width: 53px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  border-radius: 16px;
+  min-width: 49px;
+  border: 0;
+  background: transparent;
   display: grid;
   place-items: center;
-  padding: 7px 1px;
+  gap: 1px;
+  padding: 5px 1px 6px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.hour[aria-pressed="true"] { background: var(--selection); border-color: var(--accent); }
+.hour > span { padding: 2px 2px 3px; border-bottom: 2px solid transparent; }
+.hour[aria-pressed="true"] > span { border-bottom-color: var(--accent); color: var(--accent); font-weight: 750; }
 .hour .weather-icon { width: 37px; height: 34px; }
 .hour strong { font-size: 14px; }
 .hour small { font-size: 10px; color: var(--muted); }
-.chart-card, .details, .gallery-card {
+.chart-card, .details, .gallery-card, .forecast-panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 19px;
@@ -162,6 +163,42 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .chart .cursor { stroke: var(--accent); stroke-dasharray: 3 3; }
 .chart .dot { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
 .chart-caption { border-top: 1px solid var(--border); padding-top: 7px; font-size: 11px; }
+.forecast-panel { margin-top: 14px; padding: 13px 12px; }
+.forecast-panel .section-head { margin: 0 0 10px; flex-wrap: wrap; row-gap: 3px; }
+.sky-phase { display: flex; gap: 9px; align-items: center; padding-bottom: 10px; }
+.sky-phase > .glyph { color: var(--accent); width: 31px; height: 31px; }
+.sky-phase span, .sky-times dt, .visibility-panel p { color: var(--muted); font-size: 12px; }
+.sky-phase strong { display: block; margin-top: 2px; font-size: 15px; }
+.sky-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 9px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.sky-times dt { display: flex; align-items: center; gap: 4px; }
+.sky-times dt .glyph { width: 13px; height: 13px; }
+.sky-times dd { margin: 3px 0 0 17px; font-size: 15px; font-weight: 680; font-variant-numeric: tabular-nums; }
+.daily-list { list-style: none; padding: 0; margin: 0; }
+.daily-list li {
+  display: grid;
+  grid-template-columns: minmax(65px, .85fr) minmax(0, 1.45fr) auto;
+  align-items: center;
+  gap: 5px;
+  min-height: 43px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.daily-list time { font-weight: 700; }
+.daily-condition, .daily-range { display: flex; align-items: center; gap: 4px; }
+.daily-condition img { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 1px 2px #132a4a38); }
+.daily-condition span { overflow-wrap: anywhere; line-height: 1.1; }
+.daily-range { gap: 7px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.daily-range span { color: var(--muted); }
+.visibility-panel { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.visibility-panel p { margin-top: 3px; }
+.visibility-panel strong { white-space: nowrap; font-size: 18px; }
 .details { margin-top: 10px; padding: 4px 12px; font-size: 12px; }
 .details summary { cursor: pointer; min-height: 40px; align-content: center; font-weight: 700; }
 .details p { margin: 0 0 8px; color: var(--muted); }
@@ -192,7 +229,7 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .section-title { margin: 4px 0; font-size: 29px; letter-spacing: -.05em; }
 .section-copy { margin: 4px 0 16px; line-height: 1.5; }
 .phase-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 24px; border: 1px solid var(--border); background: var(--bg); }
-.phase-picker button, .variant, .scenario-option {
+.phase-picker button, .scenario-option {
   background: var(--panel);
   border: 1px solid var(--border);
   min-height: 44px;
@@ -201,7 +238,7 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
   font-weight: 700;
 }
 .phase-picker button { border-radius: 20px; }
-.phase-picker button[aria-pressed="true"], .variant[aria-pressed="true"], .scenario-option[aria-pressed="true"] {
+.phase-picker button[aria-pressed="true"], .scenario-option[aria-pressed="true"] {
   background: var(--selection);
   border-color: var(--accent);
   color: var(--accent);
@@ -210,8 +247,6 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .gallery-card { padding: 10px; text-align: center; align-content: start; }
 .gallery-card h3 { font-size: 13px; }
 .gallery-card .weather-icon { width: 77px; height: 72px; margin-inline: auto; }
-.variants { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 7px; }
-.variant { flex: 1 1 auto; padding: 3px 6px; }
 .wallpaper {
   border: 1px solid var(--border);
   border-radius: 28px;
@@ -327,17 +362,17 @@ const demoAmounts = { 51: 0.4, 53: 0.8, 55: 1.3, 56: 0.6, 57: 1.7, 61: 1.2, 63: 
   85: 2.8, 86: 4, 95: 6.5, 96: 7.2, 99: 8 };
 
 const conditions = {
-  0: { title: 'Açık', icons: ['clear-{phase}'], raw: [0, 1, 2], temp: 27, probability: 0 },
-  1: { title: 'Çoğunlukla açık', icons: ['mostly-clear-{phase}', 'clear-{phase}'], variants: ['Küçük bulutlu', 'Yalın gökyüzü'], raw: [1, 0, 2], temp: 25, probability: 4 },
-  2: { title: 'Parçalı bulutlu', icons: ['partly-cloudy-{phase}'], raw: [2, 1, 3], temp: 23, probability: 12 },
-  3: { title: 'Kapalı', icons: ['cloudy'], raw: [3, 2, 61], temp: 18, probability: 24 },
-  45: { title: 'Sis', icons: ['mist'], raw: [45, 48, 3], temp: 13, probability: 10 },
-  61: { title: 'Yağmur', icons: ['drizzle'], raw: [63, 65, 53, 61, 3, 80, 2], temp: 18, probability: 72 },
-  66: { title: 'Donan yağmur', icons: ['mixed-grains'], raw: [66, 57, 67, 71], temp: -1, probability: 75 },
-  71: { title: 'Kar', icons: ['snow-single'], raw: [71, 73, 75, 77, 3], temp: -3, probability: 69 },
-  80: { title: 'Sağanak', icons: ['rain'], raw: [81, 82, 80, 3, 63], temp: 15, probability: 88 },
-  85: { title: 'Kar sağanağı', icons: ['snow-flurry'], raw: [85, 86, 71, 3], temp: -5, probability: 89 },
-  95: { title: 'Gök gürültülü fırtına', icons: ['thunderstorms-rain'], raw: [95, 96, 99, 82, 3], temp: 16, probability: 95 },
+  0: { title: 'Açık', icon: 'clear-{phase}', raw: [0, 1, 2], temp: 27, probability: 0 },
+  1: { title: 'Çoğunlukla açık', icon: 'mostly-clear-{phase}', raw: [1, 0, 2], temp: 25, probability: 4 },
+  2: { title: 'Parçalı bulutlu', icon: 'partly-cloudy-{phase}', raw: [2, 1, 3], temp: 23, probability: 12 },
+  3: { title: 'Kapalı', icon: 'cloudy', raw: [3, 2, 61], temp: 18, probability: 24 },
+  45: { title: 'Sis', icon: 'mist', raw: [45, 48, 3], temp: 13, probability: 10 },
+  61: { title: 'Yağmur', icon: 'drizzle', raw: [63, 65, 53, 61, 3, 80, 2], temp: 18, probability: 72 },
+  66: { title: 'Donan yağmur', icon: 'mixed-grains', raw: [66, 57, 67, 71], temp: -1, probability: 75 },
+  71: { title: 'Kar', icon: 'snow-single', raw: [71, 73, 75, 77, 3], temp: -3, probability: 69 },
+  80: { title: 'Sağanak', icon: 'rain', raw: [81, 82, 80, 3, 63], temp: 15, probability: 88 },
+  85: { title: 'Kar sağanağı', icon: 'snow-flurry', raw: [85, 86, 71, 3], temp: -5, probability: 89 },
+  95: { title: 'Gök gürültülü fırtına', icon: 'thunderstorms-rain', raw: [95, 96, 99, 82, 3], temp: 16, probability: 95 },
 };
 
 // Meteocons Filled fills and strokes from icons/static, kept as exact sRGB values.
@@ -394,11 +429,39 @@ function iconPalette(name, isDay) {
   };
 }
 
+// Dates follow Istanbul's calendar; the weather and astronomical values are fixtures.
+const istanbulDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const demoToday = istanbulDate.format(new Date());
+const demoSky = { phase: 'İlk dördün', moonrise: '12:46', moonset: '23:58', sunrise: '07:00', sunset: '18:00' };
+const demoVisibility = {
+  0: 25000, 1: 22000, 2: 20000, 3: 16000, 45: 900, 48: 400, 53: 10000,
+  61: 10000, 63: 7500, 65: 4000, 66: 3200, 71: 2400, 81: 3500, 85: 1100, 95: 2500,
+};
+
+function demoDate(offset) {
+  const date = new Date(demoToday + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function demoDays(code) {
+  const condition = conditions[code];
+  return [0, 2, -1, 1, 3].map((change, index) => ({
+    date: demoDate(index + 1),
+    weather_code: condition.raw[(index + 1) % condition.raw.length],
+    temperature_2m_min: condition.temp + change - 6,
+    temperature_2m_max: condition.temp + change + 2,
+  }));
+}
+
 // Mock hourly fixtures mirror Open-Meteo fields. is_day applies to each hour.
 // The first record represents the current hour for the selected scenario.
 function demoHours(code, day) {
   const condition = conditions[code];
   const start = day ? 14 : 21;
+  const dates = [demoToday, demoDate(1)];
   const rainShape = [1, 1.55, 0.85, 0.48, 0, 1.2, 0, 0.14, 0, 0, 0.1, 0];
   const tempShape = [0, 1, 1, 0, -1, -2, -3, -3, -4, -4, -3, -3, -2, -2, -2, -1, 0, 1, 2, 3, 3, 2, 1, 0];
   return Array.from({ length: 24 }, (_, index) => {
@@ -407,12 +470,13 @@ function demoHours(code, day) {
     const moisture = demoAmounts[weather_code] ?? 0;
     const probability = condition.probability + (index ? (index * 13) % 31 - 12 : 0);
     return {
-      time: `2026-12-${start + index < 24 ? 26 : 27}T${String(hour).padStart(2, '0')}:00`,
+      time: `${dates[Math.floor((start + index) / 24)]}T${String(hour).padStart(2, '0')}:00`,
       weather_code,
       is_day: Number(hour >= 7 && hour < 18),
       temperature_2m: condition.temp + tempShape[index] - (day ? 0 : 4),
       precipitation_probability: Math.max(0, Math.min(moisture ? 100 : 30, probability)),
       precipitation: Number((moisture * rainShape[index % rainShape.length]).toFixed(1)),
+      visibility: demoVisibility[weather_code] ?? null,
     };
   });
 }
@@ -429,6 +493,7 @@ const glyphs = {
   widget: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18m-11 0v10"/>',
   day: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   night: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
+  quarter: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
@@ -443,21 +508,14 @@ const widget = document.querySelector('#widget');
 const dialog = document.querySelector('#scenarios');
 const scenarioOptions = document.querySelector('#scenario-options');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const storageKey = 'weather-app-icon-variants';
-const formatMm = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+const formatNumber = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+const formatDay = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'long' });
+const formatDate = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' });
 const hourLabel = row => row.time.slice(11, 16);
 const dateLabel = row => row.time.slice(0, 10) === hours[0].time.slice(0, 10) ? 'Bugün' : 'Yarın';
 const surfaceCode = row => weather[row.weather_code][0];
-const mm = value => `${formatMm.format(value)} mm`;
+const mm = value => `${formatNumber.format(value)} mm`;
 const degrees = value => `${value}°`;
-
-let choices = {};
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved && typeof saved === 'object') choices = saved;
-} catch {
-  // Storage may be unavailable in private browsing or when opened as a local file.
-}
 
 let scenarioCode = 61;
 let scenarioDay = true;
@@ -466,13 +524,8 @@ let selectedHour = 0;
 let activeTab = 'forecast';
 let hours = demoHours(scenarioCode, scenarioDay);
 
-function choiceFor(code) {
-  const index = choices[code];
-  return Number.isInteger(index) && conditions[code].icons[index] ? index : 0;
-}
-
 function iconName(code, day) {
-  return conditions[code].icons[choiceFor(code)].replace('{phase}', day ? 'day' : 'night');
+  return conditions[code].icon.replace('{phase}', day ? 'day' : 'night');
 }
 
 function icon(code, day, motion = true, className = '') {
@@ -520,13 +573,48 @@ function renderForecast() {
         <div id="hour-chart"></div>
         <p class="chart-caption" id="rain-interval"></p>
       </div>
-      <details class="details">
-        <summary>Hava kodu ayrıntısı</summary>
-        <p id="raw-code"></p>
-      </details>
-    </div>`;
+    </div>
+    ${renderSky()}
+    ${renderDaily()}
+    <section class="forecast-panel visibility-panel" id="visibility" aria-labelledby="visibility-title" hidden>
+      <div><h2 id="visibility-title">Görüş mesafesi</h2><p id="visibility-time"></p></div>
+      <strong id="visibility-value"></strong>
+    </section>
+    <details class="details">
+      <summary>Hava kodu ayrıntısı</summary>
+      <p id="raw-code"></p>
+    </details>`;
   updateHour();
   revealHour(false);
+}
+
+function renderSky() {
+  const date = new Date(demoToday + 'T00:00:00Z');
+  return `<section class="forecast-panel" id="sky-today" aria-labelledby="sky-title">
+    <div class="section-head"><h2 id="sky-title">Bugün gökyüzü</h2><p>${formatDate.format(date)} · Örnek</p></div>
+    <div class="sky-phase">${glyph('quarter')}<div><span>Ayın evresi</span><strong>${demoSky.phase}</strong></div></div>
+    <dl class="sky-times">
+      <div><dt>${glyph('night')} Ay doğuşu</dt><dd><time>${demoSky.moonrise}</time></dd></div>
+      <div><dt>${glyph('night')} Ay batışı</dt><dd><time>${demoSky.moonset}</time></dd></div>
+      <div><dt>${glyph('day')} Gün doğumu</dt><dd><time>${demoSky.sunrise}</time></dd></div>
+      <div><dt>${glyph('day')} Gün batımı</dt><dd><time>${demoSky.sunset}</time></dd></div>
+    </dl>
+  </section>`;
+}
+
+function renderDaily() {
+  return `<section class="forecast-panel" id="daily-forecast" aria-labelledby="daily-title">
+    <div class="section-head"><h2 id="daily-title">Sonraki 5 gün</h2><p>En düşük / En yüksek</p></div>
+    <ul class="daily-list">${demoDays(scenarioCode).map(row => {
+      const code = surfaceCode(row);
+      const date = new Date(row.date + 'T00:00:00Z');
+      return `<li>
+        <time datetime="${row.date}">${formatDay.format(date)}</time>
+        <div class="daily-condition">${icon(code, true, false)}<span>${conditions[code].title}</span></div>
+        <div class="daily-range"><span>${degrees(row.temperature_2m_min)}</span><strong>${degrees(row.temperature_2m_max)}</strong></div>
+      </li>`;
+    }).join('')}</ul>
+  </section>`;
 }
 
 const chartLeft = 30;
@@ -544,8 +632,8 @@ function chart() {
     const height = 102 - step * 89;
     const right = min + (max - min) * step;
     return `<line x1="${chartLeft}" x2="${chartLeft + chartWidth}" y1="${height}" y2="${height}"/>
-      <text x="25" y="${height + 3}" text-anchor="end">${formatMm.format(rainMax * step)}</text>
-      <text x="297" y="${height + 3}">${formatMm.format(right)}</text>`;
+      <text x="25" y="${height + 3}" text-anchor="end">${formatNumber.format(rainMax * step)}</text>
+      <text x="297" y="${height + 3}">${formatNumber.format(right)}</text>`;
   }).join('');
   const labels = [0, 4, 8, 12, 16, 20, 23].map(index =>
     `<text x="${x(index)}" y="119" text-anchor="middle">${hourLabel(hours[index]).slice(0, 2)}</text>`).join('');
@@ -582,6 +670,10 @@ function updateHour() {
     </div>`;
   document.querySelector('#hour-chart').innerHTML = chart();
   document.querySelector('#rain-interval').textContent = `${startHour}:00–${hourLabel(row)} aralığında %${row.precipitation_probability} yağış ihtimali`;
+  document.querySelector('#visibility').hidden = row.visibility === null;
+  document.querySelector('#visibility-time').textContent = `${dateLabel(row)} · ${hourLabel(row)}`;
+  document.querySelector('#visibility-value').textContent = row.visibility === null ? '' :
+    row.visibility < 1000 ? `${formatNumber.format(row.visibility)} m` : `${formatNumber.format(row.visibility / 1000)} km`;
   document.querySelector('#raw-code').textContent = `Open-Meteo weather_code ${row.weather_code} · ${weather[row.weather_code][1]}`;
   forecast.querySelectorAll('[data-hour]').forEach(button => {
     button.setAttribute('aria-pressed', String(Number(button.dataset.hour) === selectedHour));
@@ -601,16 +693,12 @@ function revealHour(smooth) {
 
 function renderGallery() {
   gallery.innerHTML = `<h1 class="section-title">Hava ikonları</h1>
-    <p class="section-copy">Meteocons Filled animasyonlarını gündüz ve gece önizle. Seçtiğin alternatif uygulama ve widget’ta kullanılır.</p>
+    <p class="section-copy">Meteocons Filled animasyonlarını gündüz ve gece önizle.</p>
     ${phasePicker('preview-phase', galleryDay)}
     <div class="gallery">${Object.entries(conditions).map(([code, condition]) => `
       <article class="gallery-card">
         ${icon(code, galleryDay)}
         <h3>${condition.title}</h3>
-        ${condition.variants ? `<div class="variants" role="group" aria-label="${condition.title} alternatifleri">
-          ${condition.variants.map((label, index) => `<button class="variant" data-variant="${index}" data-code="${code}"
-            type="button" aria-pressed="${index === choiceFor(code)}">${label}</button>`).join('')}
-        </div>` : ''}
       </article>`).join('')}</div>`;
 }
 
@@ -712,27 +800,14 @@ forecast.addEventListener('click', event => {
 });
 gallery.addEventListener('click', event => {
   const phase = event.target.closest('[data-preview-phase]');
-  const variant = event.target.closest('[data-variant]');
-  if (phase) {
-    galleryDay = phase.dataset.previewPhase === 'day';
-    gallery.querySelectorAll('[data-preview-phase]').forEach(button => {
-      button.setAttribute('aria-pressed', String(button === phase));
-    });
-    gallery.querySelectorAll('.gallery-card img').forEach((image, index) => {
-      image.outerHTML = icon(Object.keys(conditions)[index], galleryDay);
-    });
-  }
-  if (variant) {
-    const { code } = variant.dataset;
-    choices[code] = Number(variant.dataset.variant);
-    applyPalette();
-    try { localStorage.setItem(storageKey, JSON.stringify(choices)); } catch { /* Keep the in-session selection. */ }
-    const card = variant.closest('.gallery-card');
-    card.querySelector('img').outerHTML = icon(code, galleryDay);
-    card.querySelectorAll('[data-variant]').forEach(button => {
-      button.setAttribute('aria-pressed', String(button === variant));
-    });
-  }
+  if (!phase) return;
+  galleryDay = phase.dataset.previewPhase === 'day';
+  gallery.querySelectorAll('[data-preview-phase]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button === phase));
+  });
+  gallery.querySelectorAll('.gallery-card img').forEach((image, index) => {
+    image.outerHTML = icon(Object.keys(conditions)[index], galleryDay);
+  });
 });
 reducedMotion.addEventListener('change', () => {
   if (activeTab === 'forecast') updateHour();

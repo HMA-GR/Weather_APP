@@ -70,6 +70,19 @@ def readable(page):
 def flows(page):
     expect(page.locator("#hour-hero h1")).to_have_text("Yağmur")
     expect(page.locator("[data-hour]")).to_have_count(24)
+    assert page.locator(".hour").first.evaluate("el => getComputedStyle(el).borderTopWidth") == "0px"
+    assert page.locator(".hour").first.evaluate("el => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
+    expect(page.locator("#sky-today .sky-phase strong")).to_have_text("İlk dördün")
+    expect(page.locator("#sky-today .sky-times time")).to_have_count(4)
+    dates = page.locator(".daily-list time").evaluate_all("els => els.map(el => el.dateTime)")
+    assert dates == page.evaluate("Array.from({length: 5}, (_, index) => demoDate(index + 1))")
+    expect(page.locator("#visibility-value")).to_have_text("7,5 km")
+    assert page.evaluate("""() => ['.chart-card','#sky-today','#daily-forecast','#visibility']
+        .map(selector => document.querySelector(selector).getBoundingClientRect().top)
+        .every((top, index, tops) => index === 0 || top > tops[index - 1])""")
+    page.evaluate("hours[0].visibility = null; updateHour()")
+    expect(page.locator("#visibility")).to_be_hidden()
+    page.evaluate("hours[0].visibility = 7500; updateHour()")
     expect(page.locator(".chart-key")).to_have_text(re.compile(r"Yağış \(mm\).*Sıcaklık \(°C\)", re.S))
     assert page.locator(".chart .column").count() == 24
     expect(page.get_by_text("24 saatlik tahmin", exact=True)).to_have_count(0)
@@ -99,7 +112,6 @@ def flows(page):
     expect(page.locator("#app")).to_have_attribute("data-night", "true")
 
     palettes = set()
-    clear_day = None
     for phase in ("day", "night"):
         for code in (0, 1, 2, 3, 45, 61, 66, 71, 80, 85, 95):
             page.locator("#open-scenarios").click()
@@ -115,10 +127,13 @@ def flows(page):
             palettes.add(gradient)
             if code == 0:
                 expect(hero_card.locator(".metrics")).to_have_text("Yağış ihtimali %0")
-                if phase == "day":
-                    clear_day = gradient
+            if code == 1:
+                expect(page.locator("#app")).to_have_attribute("data-weather-icon", f"mostly-clear-{phase}")
             if code == 45:
                 assert page.evaluate("iconPigment.mist === '#D6DFE9'")
+                expect(page.locator("#visibility-value")).to_have_text("900 m")
+                page.locator("[data-hour='1']").click()
+                expect(page.locator("#visibility-value")).to_have_text("400 m")
             if code == 95:
                 assert page.evaluate("document.documentElement.style.getPropertyValue('--glow')") == "#F6A823"
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -128,18 +143,11 @@ def flows(page):
     expect(page.locator(".gallery-card")).to_have_count(11)
     page.locator("[data-preview-phase='night']").click()
     expect(page.locator("[data-preview-phase='night']")).to_have_attribute("aria-pressed", "true")
-    option = page.locator("[data-code='1'][data-variant='1']")
-    option.click()
-    expect(option).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".gallery-card").filter(has_text="Çoğunlukla açık").locator("img")).to_have_attribute(
+        "src", re.compile(r"mostly-clear-night\.svg|^data:")
+    )
+    expect(page.get_by_text("Yalın gökyüzü")).to_have_count(0)
     page.reload()
-    page.get_by_role("button", name="İkonlar", exact=True).click()
-    expect(page.locator(".variant[data-variant='1'][aria-pressed='true']")).to_have_count(1)
-    page.locator("#open-scenarios").click()
-    page.locator("[data-scenario='1']").click()
-    expect(page.locator("#app")).to_have_attribute("data-weather-icon", "clear-day")
-    assert page.locator("#app").evaluate("el => getComputedStyle(el).backgroundImage") == clear_day
-    page.locator("#open-scenarios").click()
-    page.locator("[data-scenario='61']").click()
 
     page.get_by_role("button", name="Widget", exact=True).click()
     expect(page.locator(".widget-current strong")).to_have_text("18°")
