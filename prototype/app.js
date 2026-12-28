@@ -186,6 +186,7 @@ function updateHour() {
   const row = hours[selectedHour];
   const code = surfaceCode(row);
   const wind = windLabel(row);
+  const rainAmount = row.precipitation_probability === 0 ? 0 : row.precipitation;
   applyPalette();
   document.querySelector('#hour-hero').innerHTML = `
     <div class="hero-summary">
@@ -196,14 +197,12 @@ function updateHour() {
       ${icon(code, row.is_day, true, 'hero-icon')}
     </div>
     <div class="metrics">
-      <p>Yağış ihtimali <strong>%${row.precipitation_probability}</strong></p>
-      ${row.precipitation_probability > 0 ? `<p>Beklenen yağış <strong>${mm(row.precipitation)}</strong></p>` : ''}
-      ${wind ? `<p class="wind-summary">Rüzgâr <strong>${wind}</strong></p>` : ''}
+      <p>Yağış <strong>%${row.precipitation_probability} · ${mm(rainAmount)}</strong></p>
+      ${wind ? `<p class="wind-summary">Rüzgar <strong>${wind}</strong></p>` : ''}
     </div>`;
   document.querySelector('#hour-chart').innerHTML = chart();
-  const chartAmount = row.precipitation_probability === 0 ? 0 : row.precipitation;
   document.querySelector('#chart-rain-summary').textContent =
-    `Yağış ihtimali %${row.precipitation_probability}, beklenen yağış ${mm(chartAmount)}`;
+    `Yağış ihtimali %${row.precipitation_probability}, beklenen yağış ${mm(rainAmount)}`;
   document.querySelector('#visibility').hidden = row.visibility === null;
   document.querySelector('#visibility-time').textContent = `${dateLabel(row)} · ${hourLabel(row)}`;
   document.querySelector('#visibility-value').textContent = row.visibility === null ? '' :

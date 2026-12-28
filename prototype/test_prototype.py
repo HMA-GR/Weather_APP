@@ -80,13 +80,13 @@ def flows(page):
     rain_summary = page.locator("#chart-rain-summary")
     expect(rain_summary).to_have_text("Yağış ihtimali %72, beklenen yağış 2,4 mm")
     wind = page.locator("#hour-hero .wind-summary")
-    expect(wind).to_have_text("Rüzgâr 14 km/sa · Kuzeydoğu")
+    expect(wind).to_have_text("Rüzgar 14 km/sa · Kuzeydoğu")
     page.evaluate("hours[0].wind_direction_10m = null; updateHour()")
-    expect(wind).to_have_text("Rüzgâr 14 km/sa")
+    expect(wind).to_have_text("Rüzgar 14 km/sa")
     page.evaluate("hours[0].wind_speed_10m = null; updateHour()")
     expect(wind).to_have_count(0)
     page.evaluate("hours[0].wind_speed_10m = 0; hours[0].wind_direction_10m = 45; updateHour()")
-    expect(wind).to_have_text("Rüzgâr 0 km/sa")
+    expect(wind).to_have_text("Rüzgar 0 km/sa")
     page.evaluate("hours[0].wind_speed_10m = 14; updateHour()")
     expect(page.locator("#sky-today .sky-times time")).to_have_count(4)
     dates = page.locator(".daily-list time").evaluate_all("els => els.map(el => el.dateTime)")
@@ -111,10 +111,10 @@ def flows(page):
     expect(page.locator("[data-hour='3']")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#hour-hero .temp")).to_have_text("18°C")
     hero_card = page.locator("#hour-hero")
-    expect(hero_card.locator(".metrics p").nth(0)).to_have_text("Yağış ihtimali %68")
-    expect(hero_card.locator(".metrics p").nth(1)).to_have_text("Beklenen yağış 0,6 mm")
+    expect(hero_card.locator(".metrics p").first).to_have_text("Yağış %68 · 0,6 mm")
+    expect(hero_card.locator(".metrics p")).to_have_count(2)
     expect(rain_summary).to_have_text("Yağış ihtimali %68, beklenen yağış 0,6 mm")
-    expect(wind).to_have_text("Rüzgâr 15 km/sa · Güneydoğu")
+    expect(wind).to_have_text("Rüzgar 15 km/sa · Güneydoğu")
     assert hero_card.locator(".metrics p").first.evaluate("p => getComputedStyle(p).borderTopWidth") == "0px"
     assert hero_card.evaluate("el => getComputedStyle(el, '::before').content") == "none"
     assert hero_card.evaluate("el => getComputedStyle(el, '::after').content") == "none"
@@ -143,8 +143,8 @@ def flows(page):
             gradient = page.locator("#app").evaluate("el => getComputedStyle(el).backgroundImage")
             palettes.add(gradient)
             if code == 0:
-                expect(hero_card.locator(".metrics p").first).to_have_text("Yağış ihtimali %0")
-                expect(hero_card.get_by_text("Beklenen yağış")).to_have_count(0)
+                expect(hero_card.locator(".metrics p").first).to_have_text("Yağış %0 · 0 mm")
+                expect(hero_card.locator(".metrics p")).to_have_count(2)
                 expect(wind).to_be_visible()
                 expect(rain_summary).to_have_text("Yağış ihtimali %0, beklenen yağış 0 mm")
             if code == 1:
