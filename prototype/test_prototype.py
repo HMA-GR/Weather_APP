@@ -27,6 +27,13 @@ def verify_icons():
     drizzle = ElementTree.parse(ROOT / "icons/animation/drizzle.svg")
     drops = [node for node in drizzle.iter() if node.get("id", "").startswith("Raindrop ")]
     assert len(drops) == 1 and drops[0].find("{*}animateTransform").get("dur") == "2.8s"
+    for mode in ("animation", "static"):
+        sleet = ElementTree.parse(ROOT / f"icons/{mode}/mixed-grains.svg")
+        for kind in ("Snowflake ", "Raindrop "):
+            particles = [node for node in sleet.iter() if node.get("id", "").startswith(kind)]
+            assert len(particles) == 2
+            if mode == "animation":
+                assert all(node.find("{*}animateTransform").get("values") == "0 0;0 20" for node in particles)
     for phase, shape in (("day", "Sun"), ("night", "Moon")):
         icon = ElementTree.parse(ROOT / f"icons/animation/mostly-clear-{phase}.svg")
         parents = {child: parent for parent in icon.iter() for child in parent}
@@ -75,8 +82,13 @@ def flows(page):
     page.locator("[data-hour='3']").click()
     expect(page.locator("[data-hour='3']")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#hour-hero .temp")).to_have_text("18°C")
-    expect(page.locator("#hour-hero .metric strong").nth(0)).to_have_text("%68")
-    expect(page.locator("#hour-hero .metric strong").nth(1)).to_have_text("0,6 mm")
+    hero_card = page.locator("#hour-hero")
+    expect(hero_card.locator(".metrics p").nth(0)).to_have_text("Yağış ihtimali %68")
+    expect(hero_card.locator(".metrics p").nth(1)).to_have_text("Beklenen yağış 0,6 mm")
+    assert hero_card.locator(".metrics p").first.evaluate("p => getComputedStyle(p).borderTopWidth") == "0px"
+    assert hero_card.evaluate("el => getComputedStyle(el, '::before').content") == "none"
+    assert hero_card.evaluate("el => getComputedStyle(el, '::after').content") == "none"
+    expect(hero_card).not_to_have_text(re.compile("Bugün|Gündüz|Gece|17:00"))
     page.locator(".details summary").click()
     expect(page.locator("#raw-code")).to_contain_text("weather_code 61")
     chart = page.locator(".chart")
@@ -101,8 +113,10 @@ def flows(page):
             assert readable(page), f"Low contrast for {code} {phase}"
             gradient = page.locator("#app").evaluate("el => getComputedStyle(el).backgroundImage")
             palettes.add(gradient)
-            if code == 0 and phase == "day":
-                clear_day = gradient
+            if code == 0:
+                expect(hero_card.locator(".metrics")).to_have_text("Yağış ihtimali %0")
+                if phase == "day":
+                    clear_day = gradient
             if code == 45:
                 assert page.evaluate("iconPigment.mist === '#D6DFE9'")
             if code == 95:

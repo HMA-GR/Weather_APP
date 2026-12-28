@@ -2,8 +2,8 @@
 
 Android telefon ekranları için Türkçe bir web prototipi. İstanbul’a ait örnek verilerle üç ekranı deneyebilirsin.
 
-- **Tahmin** ekranında kartlara veya grafiğe dokunarak saat seç. Sağ üstteki **Senaryo** menüsünde 11 koşulun gündüz ve gece örnekleri var. Saat değiştikçe seçilen saate ait koşul, ikon, ölçümler ve palet güncellenir.
-- **İkonlar** ekranında animasyonları gündüz ve gece önizle. Çoğunlukla açık koşulundaki ikon tercihi tarayıcının yerel deposunda saklanır. Donan yağmur karışık tanelerle, kar sağanağı açık renkli bulutla gösterilir. Sistem hareketi azaltacak şekilde ayarlandığında sabit ikonlar kullanılır.
+- **Tahmin** ekranında kartlara veya grafiğe dokunarak saat seç. Sağ üstteki **Senaryo** menüsünde 11 koşulun gündüz ve gece örnekleri var. Saat değiştikçe seçilen saate ait koşul, ikon, ölçümler ve palet güncellenir. Üst kartta yağış ihtimali %0 ise beklenen miktar görünmez.
+- **İkonlar** ekranında animasyonları gündüz ve gece önizle. Çoğunlukla açık koşulundaki ikon tercihi tarayıcının yerel deposunda saklanır. Donan yağmur iki kar tanesi ve iki yağmur damlasıyla, kar sağanağı açık renkli bulutla gösterilir. Sistem hareketi azaltacak şekilde ayarlandığında sabit ikonlar kullanılır.
 - **Widget** ekranındaki küçük taslak senaryonun güncel koşulunu ve sıcaklığını gösterir. Geniş taslak sonraki üç saatin sıcaklığını, yağış ihtimalini ve yağış miktarını sabit ikonlarla gösterir.
 
 ## Tek dosyayı yeniden aç

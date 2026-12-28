@@ -55,9 +55,6 @@ p, h1, h2, h3 { margin: 0; }
 }
 main { flex: 1; padding-bottom: 16px; }
 .hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   border-radius: 27px;
   background: linear-gradient(130deg, var(--hero), color-mix(in srgb, var(--hero), var(--bg) 55%));
   border: 1px solid var(--border);
@@ -68,50 +65,32 @@ main { flex: 1; padding-bottom: 16px; }
     radial-gradient(ellipse at 82% 45%, color-mix(in srgb, var(--glow) 19%, transparent), transparent 34%),
     linear-gradient(130deg, var(--hero), var(--bg));
 }
-.hero::before, .hero::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
-  width: 195px;
-  height: 195px;
-  right: -6px;
-  top: -31px;
-  pointer-events: none;
+.hero-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 43%);
+  align-items: center;
+  min-height: 112px;
 }
-.hero::after { width: 226px; height: 226px; right: -22px; top: -46px; }
-.hero-top { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 720; }
-.hero-top .glyph { width: 16px; height: 16px; }
-.hero-summary { position: relative; min-height: 111px; padding-top: 8px; }
 .hero-icon {
-  position: absolute;
-  width: min(48%, 168px);
-  aspect-ratio: 1;
-  top: 44%;
-  right: 0;
-  transform: translateY(-50%);
+  width: min(100%, 148px);
+  height: auto;
+  justify-self: center;
   filter: drop-shadow(0 1px 2px #17233642) drop-shadow(0 7px 10px #17233633);
 }
 .weather-icon { display: block; object-fit: contain; }
 .hour .weather-icon, .widget-box .weather-icon { filter: drop-shadow(0 1px 2px #132a4a38); }
 .temp { display: flex; align-items: flex-start; gap: 3px; font-size: clamp(53px, 15vw, 69px); font-weight: 420; line-height: .98; letter-spacing: -.085em; }
 .temp span { font-size: .35em; letter-spacing: -.03em; padding: 4px 0 0 5px; font-weight: 650; }
-.condition { position: relative; max-width: 59%; font-size: 19px; font-weight: 750; line-height: 1.13; margin-block: 6px 10px; }
-.metrics { display: grid; position: relative; grid-template-columns: 1fr 1fr; gap: 7px; }
-.metric {
-  display: grid;
-  grid-template-columns: 23px 1fr;
-  align-items: center;
-  gap: 2px 6px;
-  background: color-mix(in srgb, var(--panel) 69%, transparent);
-  border: 1px solid var(--border);
-  border-radius: 15px;
-  padding: 8px 7px;
+.condition { font-size: 19px; font-weight: 750; line-height: 1.13; margin-top: 6px; }
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
 }
-.metric .glyph { grid-row: span 2; color: var(--accent); justify-self: center; }
-.metric-label { font-size: 11px; color: var(--muted); }
-.metric strong { font-size: 17px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.metrics strong { margin-left: 3px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .hour-section { margin-top: 17px; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 9px 2px; }
 h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }

@@ -8,8 +8,6 @@ const glyphs = {
   widget: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18m-11 0v10"/>',
   day: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   night: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
-  drop: '<path d="M12 2C9 7 5 11 5 15a7 7 0 1 0 14 0c0-4-4-8-7-13Z"/><path d="M8 15a4 4 0 0 0 4 4"/>',
-  gauge: '<path d="M7 3h10v14a5 5 0 1 1-10 0V3Zm6 4h4m-4 4h4m-4 4h4"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
@@ -147,19 +145,19 @@ function chart() {
 function updateHour() {
   const row = hours[selectedHour];
   const code = surfaceCode(row);
-  const phase = row.is_day ? 'Gündüz' : 'Gece';
   const startHour = String((Number(hourLabel(row).slice(0, 2)) + 23) % 24).padStart(2, '0');
   applyPalette();
   document.querySelector('#hour-hero').innerHTML = `
-    <p class="hero-top">${glyph(row.is_day ? 'day' : 'night')} ${dateLabel(row)} · ${hourLabel(row)} · ${phase}</p>
     <div class="hero-summary">
+      <div>
+        <div class="temp">${row.temperature_2m}<span>°C</span></div>
+        <h1 class="condition">${conditions[code].title}</h1>
+      </div>
       ${icon(code, row.is_day, true, 'hero-icon')}
-      <div class="temp">${row.temperature_2m}<span>°C</span></div>
-      <h1 class="condition">${conditions[code].title}</h1>
     </div>
     <div class="metrics">
-      <div class="metric">${glyph('drop')}<span class="metric-label">Yağış ihtimali</span><strong>%${row.precipitation_probability}</strong></div>
-      <div class="metric">${glyph('gauge')}<span class="metric-label">Beklenen yağış</span><strong>${mm(row.precipitation)}</strong></div>
+      <p>Yağış ihtimali <strong>%${row.precipitation_probability}</strong></p>
+      ${row.precipitation_probability > 0 ? `<p>Beklenen yağış <strong>${mm(row.precipitation)}</strong></p>` : ''}
     </div>`;
   document.querySelector('#hour-chart').innerHTML = chart();
   document.querySelector('#rain-interval').textContent = `${startHour}:00–${hourLabel(row)} aralığında %${row.precipitation_probability} yağış ihtimali`;
