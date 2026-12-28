@@ -115,6 +115,8 @@ const demoVisibility = {
   61: 10000, 63: 7500, 65: 4000, 66: 3200, 71: 2400, 81: 3500, 85: 1100, 95: 2500,
 };
 
+const demoWindSpeed = { 0: 8, 1: 10, 2: 12, 3: 11, 45: 5, 61: 14, 66: 17, 71: 10, 80: 24, 85: 20, 95: 37 };
+
 function demoDate(offset) {
   const date = new Date(demoToday + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() + offset);
@@ -152,6 +154,8 @@ function demoHours(code, day) {
       precipitation_probability: Math.max(0, Math.min(moisture ? 100 : 30, probability)),
       precipitation: Number((moisture * rainShape[index % rainShape.length]).toFixed(1)),
       visibility: demoVisibility[weather_code] ?? null,
+      wind_speed_10m: demoWindSpeed[code] + (index * 3) % 8,
+      wind_direction_10m: ((day ? 45 : 90) + index * 23) % 360,
     };
   });
 }

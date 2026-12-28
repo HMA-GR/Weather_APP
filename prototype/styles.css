@@ -90,6 +90,7 @@ main { flex: 1; padding-bottom: 16px; }
   font-size: 12px;
   color: var(--muted);
 }
+.wind-summary { white-space: nowrap; }
 .metrics strong { margin-left: 3px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .hour-section { margin-top: 17px; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 9px 2px; }

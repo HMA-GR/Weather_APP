@@ -122,6 +122,7 @@ main { flex: 1; padding-bottom: 16px; }
   font-size: 12px;
   color: var(--muted);
 }
+.wind-summary { white-space: nowrap; }
 .metrics strong { margin-left: 3px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .hour-section { margin-top: 17px; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 9px 2px; }
@@ -441,6 +442,8 @@ const demoVisibility = {
   61: 10000, 63: 7500, 65: 4000, 66: 3200, 71: 2400, 81: 3500, 85: 1100, 95: 2500,
 };
 
+const demoWindSpeed = { 0: 8, 1: 10, 2: 12, 3: 11, 45: 5, 61: 14, 66: 17, 71: 10, 80: 24, 85: 20, 95: 37 };
+
 function demoDate(offset) {
   const date = new Date(demoToday + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() + offset);
@@ -478,6 +481,8 @@ function demoHours(code, day) {
       precipitation_probability: Math.max(0, Math.min(moisture ? 100 : 30, probability)),
       precipitation: Number((moisture * rainShape[index % rainShape.length]).toFixed(1)),
       visibility: demoVisibility[weather_code] ?? null,
+      wind_speed_10m: demoWindSpeed[code] + (index * 3) % 8,
+      wind_direction_10m: ((day ? 45 : 90) + index * 23) % 360,
     };
   });
 }
@@ -516,6 +521,17 @@ const dateLabel = row => row.time.slice(0, 10) === hours[0].time.slice(0, 10) ? 
 const surfaceCode = row => weather[row.weather_code][0];
 const mm = value => `${formatNumber.format(value)} mm`;
 const degrees = value => `${value}°`;
+
+const windDirections = ['Kuzey', 'Kuzeydoğu', 'Doğu', 'Güneydoğu', 'Güney', 'Güneybatı', 'Batı', 'Kuzeybatı'];
+
+function windLabel({ wind_speed_10m: speed, wind_direction_10m: direction }) {
+  const readings = [];
+  if (Number.isFinite(speed)) readings.push(`${formatNumber.format(speed)} km/sa`);
+  if (speed !== 0 && Number.isFinite(direction)) {
+    readings.push(windDirections[Math.round(direction / 45) % windDirections.length]);
+  }
+  return readings.join(' · ');
+}
 
 let scenarioCode = 61;
 let scenarioDay = true;
@@ -660,6 +676,7 @@ function chart() {
 function updateHour() {
   const row = hours[selectedHour];
   const code = surfaceCode(row);
+  const wind = windLabel(row);
   applyPalette();
   document.querySelector('#hour-hero').innerHTML = `
     <div class="hero-summary">
@@ -672,6 +689,7 @@ function updateHour() {
     <div class="metrics">
       <p>Yağış ihtimali <strong>%${row.precipitation_probability}</strong></p>
       ${row.precipitation_probability > 0 ? `<p>Beklenen yağış <strong>${mm(row.precipitation)}</strong></p>` : ''}
+      ${wind ? `<p class="wind-summary">Rüzgâr <strong>${wind}</strong></p>` : ''}
     </div>`;
   document.querySelector('#hour-chart').innerHTML = chart();
   const chartAmount = row.precipitation_probability === 0 ? 0 : row.precipitation;
