@@ -73,6 +73,12 @@ def flows(page):
     assert page.locator(".hour").first.evaluate("el => getComputedStyle(el).borderTopWidth") == "0px"
     assert page.locator(".hour").first.evaluate("el => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
     expect(page.locator("#sky-today .sky-phase strong")).to_have_text("İlk dördün")
+    phase_icon = page.locator("#sky-today .sky-phase img")
+    expect(phase_icon).to_have_attribute("src", re.compile(r"icons/static/moon-first-quarter\.svg|^data:"))
+    assert phase_icon.evaluate("img => img.decode().then(() => img.naturalWidth)") > 0
+    expect(page.get_by_text(re.compile(r"Ayın evresi|Bugün gökyüzü|Sonraki 5 gün", re.I))).to_have_count(0)
+    rain_summary = page.locator("#chart-rain-summary")
+    expect(rain_summary).to_have_text("Yağış ihtimali %72, beklenen yağış 2,4 mm")
     expect(page.locator("#sky-today .sky-times time")).to_have_count(4)
     dates = page.locator(".daily-list time").evaluate_all("els => els.map(el => el.dateTime)")
     assert dates == page.evaluate("Array.from({length: 5}, (_, index) => demoDate(index + 1))")
@@ -98,6 +104,7 @@ def flows(page):
     hero_card = page.locator("#hour-hero")
     expect(hero_card.locator(".metrics p").nth(0)).to_have_text("Yağış ihtimali %68")
     expect(hero_card.locator(".metrics p").nth(1)).to_have_text("Beklenen yağış 0,6 mm")
+    expect(rain_summary).to_have_text("Yağış ihtimali %68, beklenen yağış 0,6 mm")
     assert hero_card.locator(".metrics p").first.evaluate("p => getComputedStyle(p).borderTopWidth") == "0px"
     assert hero_card.evaluate("el => getComputedStyle(el, '::before').content") == "none"
     assert hero_card.evaluate("el => getComputedStyle(el, '::after').content") == "none"
@@ -127,6 +134,7 @@ def flows(page):
             palettes.add(gradient)
             if code == 0:
                 expect(hero_card.locator(".metrics")).to_have_text("Yağış ihtimali %0")
+                expect(rain_summary).to_have_text("Yağış ihtimali %0, beklenen yağış 0 mm")
             if code == 1:
                 expect(page.locator("#app")).to_have_attribute("data-weather-icon", f"mostly-clear-{phase}")
             if code == 45:

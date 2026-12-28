@@ -8,7 +8,6 @@ const glyphs = {
   widget: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18m-11 0v10"/>',
   day: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   night: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
-  quarter: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
@@ -44,7 +43,10 @@ function iconName(code, day) {
 }
 
 function icon(code, day, motion = true, className = '') {
-  const name = iconName(code, day);
+  return meteoconsImage(iconName(code, day), motion, className);
+}
+
+function meteoconsImage(name, motion, className = '') {
   const mode = motion && !reducedMotion.matches ? 'animation' : 'static';
   const path = `icons/${mode}/${name}.svg`;
   const source = typeof embeddedIcons === 'undefined' ? path : embeddedIcons[path];
@@ -86,7 +88,7 @@ function renderForecast() {
       <div class="chart-card">
         <div class="chart-key"><span><i></i>Yağış (mm)</span><span><i></i>Sıcaklık (°C)</span></div>
         <div id="hour-chart"></div>
-        <p class="chart-caption" id="rain-interval"></p>
+        <p class="chart-caption" id="chart-rain-summary"></p>
       </div>
     </div>
     ${renderSky()}
@@ -105,9 +107,12 @@ function renderForecast() {
 
 function renderSky() {
   const date = new Date(demoToday + 'T00:00:00Z');
-  return `<section class="forecast-panel" id="sky-today" aria-labelledby="sky-title">
-    <div class="section-head"><h2 id="sky-title">Bugün gökyüzü</h2><p>${formatDate.format(date)} · Örnek</p></div>
-    <div class="sky-phase">${glyph('quarter')}<div><span>Ayın evresi</span><strong>${demoSky.phase}</strong></div></div>
+  return `<section class="forecast-panel" id="sky-today" aria-label="Ay ve güneş bilgileri">
+    <div class="sky-phase">
+      ${meteoconsImage(demoSky.phaseIcon, false)}
+      <strong>${demoSky.phase}</strong>
+      <p>${formatDate.format(date)} · Örnek</p>
+    </div>
     <dl class="sky-times">
       <div><dt>${glyph('night')} Ay doğuşu</dt><dd><time>${demoSky.moonrise}</time></dd></div>
       <div><dt>${glyph('night')} Ay batışı</dt><dd><time>${demoSky.moonset}</time></dd></div>
@@ -118,8 +123,8 @@ function renderSky() {
 }
 
 function renderDaily() {
-  return `<section class="forecast-panel" id="daily-forecast" aria-labelledby="daily-title">
-    <div class="section-head"><h2 id="daily-title">Sonraki 5 gün</h2><p>En düşük / En yüksek</p></div>
+  return `<section class="forecast-panel" id="daily-forecast" aria-label="Günlük tahmin">
+    <p class="daily-key">En düşük / En yüksek</p>
     <ul class="daily-list">${demoDays(scenarioCode).map(row => {
       const code = surfaceCode(row);
       const date = new Date(row.date + 'T00:00:00Z');
@@ -169,7 +174,6 @@ function chart() {
 function updateHour() {
   const row = hours[selectedHour];
   const code = surfaceCode(row);
-  const startHour = String((Number(hourLabel(row).slice(0, 2)) + 23) % 24).padStart(2, '0');
   applyPalette();
   document.querySelector('#hour-hero').innerHTML = `
     <div class="hero-summary">
@@ -184,7 +188,9 @@ function updateHour() {
       ${row.precipitation_probability > 0 ? `<p>Beklenen yağış <strong>${mm(row.precipitation)}</strong></p>` : ''}
     </div>`;
   document.querySelector('#hour-chart').innerHTML = chart();
-  document.querySelector('#rain-interval').textContent = `${startHour}:00–${hourLabel(row)} aralığında %${row.precipitation_probability} yağış ihtimali`;
+  const chartAmount = row.precipitation_probability === 0 ? 0 : row.precipitation;
+  document.querySelector('#chart-rain-summary').textContent =
+    `Yağış ihtimali %${row.precipitation_probability}, beklenen yağış ${mm(chartAmount)}`;
   document.querySelector('#visibility').hidden = row.visibility === null;
   document.querySelector('#visibility-time').textContent = `${dateLabel(row)} · ${hourLabel(row)}`;
   document.querySelector('#visibility-value').textContent = row.visibility === null ? '' :

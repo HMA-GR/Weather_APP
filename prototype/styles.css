@@ -132,11 +132,12 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .chart .dot { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
 .chart-caption { border-top: 1px solid var(--border); padding-top: 7px; font-size: 11px; }
 .forecast-panel { margin-top: 14px; padding: 13px 12px; }
-.forecast-panel .section-head { margin: 0 0 10px; flex-wrap: wrap; row-gap: 3px; }
-.sky-phase { display: flex; gap: 9px; align-items: center; padding-bottom: 10px; }
-.sky-phase > .glyph { color: var(--accent); width: 31px; height: 31px; }
-.sky-phase span, .sky-times dt, .visibility-panel p { color: var(--muted); font-size: 12px; }
-.sky-phase strong { display: block; margin-top: 2px; font-size: 15px; }
+.sky-phase { display: flex; gap: 6px; align-items: center; padding-bottom: 7px; }
+.sky-phase .weather-icon { width: 46px; height: 46px; flex: none; }
+.sky-phase p, .sky-times dt, .daily-key, .visibility-panel p { color: var(--muted); font-size: 12px; }
+.sky-phase p { margin-left: auto; text-align: right; }
+.sky-phase strong { font-size: 15px; }
+.daily-key { text-align: right; margin-bottom: 8px; }
 .sky-times {
   display: grid;
   grid-template-columns: 1fr 1fr;

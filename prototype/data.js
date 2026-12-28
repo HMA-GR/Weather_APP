@@ -109,7 +109,7 @@ const istanbulDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 const demoToday = istanbulDate.format(new Date());
-const demoSky = { phase: 'İlk dördün', moonrise: '12:46', moonset: '23:58', sunrise: '07:00', sunset: '18:00' };
+const demoSky = { phase: 'İlk dördün', phaseIcon: 'moon-first-quarter', moonrise: '12:46', moonset: '23:58', sunrise: '07:00', sunset: '18:00' };
 const demoVisibility = {
   0: 25000, 1: 22000, 2: 20000, 3: 16000, 45: 900, 48: 400, 53: 10000,
   61: 10000, 63: 7500, 65: 4000, 66: 3200, 71: 2400, 81: 3500, 85: 1100, 95: 2500,
