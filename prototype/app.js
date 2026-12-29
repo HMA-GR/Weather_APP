@@ -1,7 +1,11 @@
 'use strict';
 
 const glyphs = {
-  pin: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  pin: '<path d="M19 9c0 4-7 9-7 9s-7-5-7-9a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9" r="2.3"/><path d="M6 16c-2 .5-3 1.6-3 2.5C3 20 7 21 12 21s9-1 9-2.5c0-.9-1-2-3-2.5"/>',
+  refresh: '<path d="M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/>',
+  switchPlaces: '<path d="M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  binoculars: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="m2.3 14.4 3.4-7.6a2.2 2.2 0 0 1 4.3.9V16m11.7-1.6-3.4-7.6a2.2 2.2 0 0 0-4.3.9V16m-4-5h4m-4 4h4"/>',
   sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--panel)"/><circle cx="15" cy="17" r="2.5" fill="var(--panel)"/>',
   forecast: '<path d="M3 17l5-6 4 3 7-8M16 6h3v3"/><path d="M3 21h18"/>',
   sparkles: '<path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8L10 3ZM18 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z"/>',
@@ -23,21 +27,24 @@ const dialog = document.querySelector('#scenarios');
 const scenarioOptions = document.querySelector('#scenario-options');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const formatNumber = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+const formatWhole = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0, useGrouping: false });
+const whole = value => formatWhole.format(Math.abs(value) < .5 ? 0 : value);
+const formatRain = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, useGrouping: false });
 const formatDay = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'long' });
 const formatDate = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' });
 const hourLabel = row => row.time.slice(11, 16);
 const dateLabel = row => row.time.slice(0, 10) === hours[0].time.slice(0, 10) ? 'Bugün' : 'Yarın';
 const surfaceCode = row => weather[row.weather_code]?.[0] ?? 3;
 const conditionTitle = row => weather[row.weather_code] ? conditions[surfaceCode(row)].title : 'Hava durumu bilinmiyor';
-const mm = value => Number.isFinite(value) ? `${formatNumber.format(value)} mm` : '—';
-const degrees = value => Number.isFinite(value) ? `${formatNumber.format(value)}°` : '—';
-const percent = value => Number.isFinite(value) ? `%${value}` : '—';
+const mm = value => Number.isFinite(value) ? `${formatRain.format(value)} mm` : '—';
+const degrees = value => Number.isFinite(value) ? `${whole(value)}°` : '—';
+const percent = value => Number.isFinite(value) ? `%${formatWhole.format(value)}` : '—';
 
 const windDirections = ['Kuzey', 'Kuzeydoğu', 'Doğu', 'Güneydoğu', 'Güney', 'Güneybatı', 'Batı', 'Kuzeybatı'];
 
 function windLabel({ wind_speed_10m: speed, wind_direction_10m: direction }) {
   const readings = [];
-  if (Number.isFinite(speed)) readings.push(`${formatNumber.format(speed)} km/sa`);
+  if (Number.isFinite(speed)) readings.push(`${formatWhole.format(speed)} km/sa`);
   if (speed !== 0 && Number.isFinite(direction)) {
     readings.push(windDirections[Math.round(direction / 45) % windDirections.length]);
   }
@@ -96,8 +103,7 @@ function renderForecast() {
   }
   forecast.innerHTML = `
     <div class="hero" id="hour-hero" aria-live="polite" aria-atomic="true"></div>
-    <div class="hour-section">
-      <div class="section-head"><h2>Saatlik görünüm</h2><p>${liveMode ? 'Yerel saat' : 'İstanbul saati'}</p></div>
+    <section class="hour-section" aria-label="Saatlik tahmin">
       <div class="hour-list" role="group" aria-label="Tahmin saati">
         ${hours.map((row, index) => `<button class="hour" type="button" data-hour="${index}"
           aria-label="${dateLabel(row)} ${hourLabel(row)}, ${conditionTitle(row)}, ${degrees(row.temperature_2m)}, yağış ihtimali ${percent(row.precipitation_probability)}, miktar ${mm(row.precipitation)}" aria-pressed="${index === selectedHour}">
@@ -110,11 +116,11 @@ function renderForecast() {
         <div id="hour-chart"></div>
         <p class="chart-caption" id="chart-rain-summary"></p>
       </div>
-    </div>
+    </section>
     ${renderSky()}
     ${renderDaily()}
-    <section class="forecast-panel visibility-panel" id="visibility" aria-labelledby="visibility-title" hidden>
-      <div><h2 id="visibility-title">Görüş mesafesi</h2><p id="visibility-time"></p></div>
+    <section class="forecast-panel visibility-panel" id="visibility" aria-label="Görüş mesafesi" hidden>
+      <div class="visibility-label">${glyph('binoculars')}<p id="visibility-time"></p></div>
       <strong id="visibility-value"></strong>
     </section>
     <details class="details">
@@ -206,7 +212,7 @@ function updateHour() {
   document.querySelector('#hour-hero').innerHTML = `
     <div class="hero-summary">
       <div>
-        <div class="temp">${Number.isFinite(row.temperature_2m) ? formatNumber.format(row.temperature_2m) : '—'}<span>°C</span></div>
+        <div class="temp">${Number.isFinite(row.temperature_2m) ? whole(row.temperature_2m) : '—'}<span>°C</span></div>
         <h1 class="condition">${conditionTitle(row)}</h1>
       </div>
       ${icon(code, row.is_day, true, 'hero-icon')}
@@ -221,7 +227,7 @@ function updateHour() {
   document.querySelector('#visibility').hidden = row.visibility === null;
   document.querySelector('#visibility-time').textContent = `${dateLabel(row)} · ${hourLabel(row)}`;
   document.querySelector('#visibility-value').textContent = row.visibility === null ? '' :
-    row.visibility < 1000 ? `${formatNumber.format(row.visibility)} m` : `${formatNumber.format(row.visibility / 1000)} km`;
+    row.visibility < 1000 ? `${formatWhole.format(row.visibility)} m` : `${formatWhole.format(row.visibility / 1000)} km`;
   document.querySelector('#raw-code').textContent = `Open-Meteo weather_code ${row.weather_code ?? '—'} · ${weather[row.weather_code]?.[1] ?? 'Veri yok'}`;
   forecast.querySelectorAll('[data-hour]').forEach(button => {
     button.setAttribute('aria-pressed', String(Number(button.dataset.hour) === selectedHour));
@@ -374,60 +380,159 @@ function startLive() {
   const status = document.querySelector('#live-status');
   const refresh = document.querySelector('#refresh-live');
   const picker = document.querySelector('#location-picker');
+  const add = document.querySelector('#add-location');
   const search = document.querySelector('#location-search');
   const searchStatus = document.querySelector('#location-status');
   const results = document.querySelector('#location-results');
+  const savedList = document.querySelector('#saved-locations');
   const locationName = document.querySelector('#location-name');
+  const locationLine = locationName.parentElement;
+  const scrollingName = locationLine.querySelector('.location-scroll');
   document.querySelector('#open-scenarios').hidden = true;
   document.querySelector('#demo-status').hidden = true;
   status.hidden = false;
-  refresh.hidden = false;
-  document.querySelector('#open-location').hidden = false;
   document.querySelector('#live-actions').hidden = false;
   document.querySelector('#live-attribution').hidden = false;
 
-  function showForecast(place, data) {
-    liveForecast = data;
+  const settings = LiveWeather.readLocations();
+  const previous = LiveWeather.readCache();
+  const places = new Map();
+  const placeKey = LiveWeather.placeKey;
+  const defaultKey = placeKey(LiveWeather.initialPlace);
+  places.set(defaultKey, LiveWeather.initialPlace);
+  for (const place of settings?.places ?? []) places.set(placeKey(place), place);
+  if (!settings && previous && !previous.place.device) places.set(placeKey(previous.place), previous.place);
+  let activeKey = settings?.activeKey ?? 'device';
+  let displayed = null;
+  let forecastRequest = 0;
+  let searchRequest;
+
+  function measureLocation() {
+    const overflow = locationName.scrollWidth - locationLine.clientWidth;
+    locationLine.classList.toggle('is-overflowing', overflow > 2);
+    locationLine.style.setProperty('--location-shift', `-${overflow}px`);
+    locationLine.style.setProperty('--location-duration', `${Math.max(7, overflow / 22 + 4)}s`);
+  }
+
+  new ResizeObserver(measureLocation).observe(locationLine);
+
+  function showPlace(place, cached) {
     livePlace = place;
-    hours = data.hours;
+    displayed = cached;
+    liveForecast = cached?.forecast ?? null;
+    hours = liveForecast?.hours ?? [];
     selectedHour = 0;
-    locationName.textContent = [place.name, place.country].filter(Boolean).join(', ');
-    applyPalette();
+    const name = [place.name, place.country].filter(Boolean).join(', ');
+    locationName.textContent = name;
+    scrollingName.textContent = name;
+    measureLocation();
+    if (hours.length) applyPalette();
     if (activeTab === 'forecast') renderForecast();
     if (activeTab === 'widget') renderWidget();
   }
 
-  let cached = LiveWeather.readCache();
-  const clock = value => new Intl.DateTimeFormat('tr-TR', {
-    hour: '2-digit', minute: '2-digit', timeZone: cached?.forecast.timezone,
-  }).format(value);
-  if (cached) showForecast(cached.place, cached.forecast);
-  else renderForecast();
+  function clock(cached) {
+    return new Intl.DateTimeFormat('tr-TR', {
+      hour: '2-digit', minute: '2-digit', timeZone: cached.forecast.timezone,
+    }).format(cached.savedAt);
+  }
 
-  let forecastRequest = 0;
-  async function refreshForecast(place) {
+  function saveSelection() {
+    LiveWeather.saveLocations({ places: [...places.values()], activeKey });
+  }
+
+  async function refreshForecast(place, note = '', selectionKey = placeKey(place)) {
     const request = ++forecastRequest;
-    status.textContent = `${place.name} · Tahmin alınıyor…`;
+    const key = placeKey(place);
+    activeKey = selectionKey;
+    saveSelection();
+    const prior = LiveWeather.readCache(place) ??
+      (displayed && placeKey(displayed.place) === key && !place.device ? displayed : null);
+    showPlace(place, prior);
+    status.textContent = `${note}${prior ? 'Son kayıt ' + clock(prior) + ' · Yenileniyor…' : 'Tahmin alınıyor…'}`;
     refresh.disabled = true;
     try {
       const data = await LiveWeather.load(place);
       if (request !== forecastRequest) return;
-      cached = { place, forecast: data, savedAt: Date.now() };
+      const cached = { place, forecast: data, savedAt: Date.now() };
       LiveWeather.saveCache(cached);
-      showForecast(place, data);
-      status.textContent = `Son güncelleme ${clock(cached.savedAt)}`;
+      showPlace(place, cached);
+      status.textContent = `${note}Son güncelleme ${clock(cached)}`;
     } catch {
       if (request !== forecastRequest) return;
-      status.textContent = cached ? `${place.name} güncellenemedi · Son kayıt ${clock(cached.savedAt)}` :
-        'Tahmin alınamadı. Bağlantını kontrol edip yeniden dene.';
+      status.textContent = prior ? `${note}Güncellenemedi · Son kayıt ${clock(prior)}` :
+        `${note}Tahmin alınamadı. Bağlantını kontrol et.`;
     } finally {
       if (request === forecastRequest) refresh.disabled = false;
     }
   }
 
-  refresh.addEventListener('click', () => refreshForecast(livePlace));
-  document.querySelector('#open-location').addEventListener('click', () => picker.showModal());
-  let searchRequest;
+  async function useDevice() {
+    const request = ++forecastRequest;
+    status.textContent = 'Telefon konumu alınıyor…';
+    refresh.disabled = true;
+    try {
+      const place = await LiveWeather.locate();
+      if (request === forecastRequest) refreshForecast(place);
+    } catch {
+      if (request !== forecastRequest) return;
+      const note = 'Telefon konumu alınamadı · ';
+      if (displayed && !displayed.place.device) {
+        refreshForecast(displayed.place, note, activeKey);
+      } else if (displayed?.place.device) {
+        status.textContent = `${note}Son kayıt ${clock(displayed)}`;
+        refresh.disabled = false;
+      } else {
+        // Keep trying the phone on future launches until a saved location is explicitly selected.
+        refreshForecast(LiveWeather.initialPlace, note, 'device');
+      }
+    }
+  }
+
+  function placeButton(label, key, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(key === activeKey));
+    button.addEventListener('click', () => {
+      picker.close();
+      action();
+    });
+    return button;
+  }
+
+  function openPicker(switching) {
+    document.querySelector('#location-title').textContent = switching ? 'Konum değiştir' : 'Konumlar';
+    search.hidden = true;
+    search.reset();
+    add.setAttribute('aria-expanded', 'false');
+    searchStatus.textContent = '';
+    results.replaceChildren();
+    savedList.replaceChildren(placeButton('Cihaz konumu', 'device', useDevice));
+    for (const [key, place] of places) {
+      const label = [...new Set([place.name, place.admin1, place.country].filter(Boolean))].join(' · ');
+      savedList.append(placeButton(label, key, () => refreshForecast(place)));
+    }
+    picker.showModal();
+  }
+
+  refresh.addEventListener('click', () => {
+    if (activeKey === 'device') useDevice();
+    else refreshForecast(livePlace);
+  });
+  document.querySelector('#open-location').addEventListener('click', () => openPicker(false));
+  document.querySelector('#switch-location').addEventListener('click', () => openPicker(true));
+  add.addEventListener('click', () => {
+    search.hidden = !search.hidden;
+    add.setAttribute('aria-expanded', String(!search.hidden));
+    if (!search.hidden) search.elements.query.focus();
+    else {
+      searchRequest?.abort();
+      searchStatus.textContent = '';
+      results.replaceChildren();
+    }
+  });
+
   search.addEventListener('submit', async event => {
     event.preventDefault();
     searchRequest?.abort();
@@ -435,28 +540,32 @@ function startLive() {
     searchRequest = controller;
     const query = new FormData(search).get('query').trim();
     results.replaceChildren();
+    searchStatus.textContent = query.length < 2 ? 'En az iki karakter yaz.' : 'Konum aranıyor…';
     if (query.length < 2) return;
-    searchStatus.textContent = 'Konum aranıyor…';
     try {
-      const places = await LiveWeather.search(query, controller.signal);
+      const matches = await LiveWeather.search(query, controller.signal);
       if (controller.signal.aborted) return;
-      searchStatus.textContent = places.length ? '' : 'Konum bulunamadı.';
-      for (const place of places) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = [...new Set([place.name, place.admin1, place.country].filter(Boolean))].join(' · ');
-        button.addEventListener('click', () => {
-          picker.close();
+      searchStatus.textContent = matches.length ? '' : 'Konum bulunamadı.';
+      for (const place of matches) {
+        const key = placeKey(place);
+        const label = [...new Set([place.name, place.admin1, place.country].filter(Boolean))].join(' · ');
+        results.append(placeButton(label, key, () => {
+          places.set(key, place);
           refreshForecast(place);
-        });
-        results.append(button);
+        }));
       }
     } catch {
       if (!controller.signal.aborted) searchStatus.textContent = 'Konum araması şu anda kullanılamıyor.';
     }
   });
   picker.addEventListener('close', () => searchRequest?.abort());
-  refreshForecast(livePlace);
+
+  const startingPlace = places.get(activeKey) ?? previous?.place ?? LiveWeather.initialPlace;
+  const startingCache = LiveWeather.readCache(startingPlace) ??
+    (previous && placeKey(previous.place) === placeKey(startingPlace) ? previous : null);
+  showPlace(startingPlace, startingCache);
+  if (activeKey === 'device') useDevice();
+  else refreshForecast(startingPlace);
 }
 
 if (liveMode) startLive();

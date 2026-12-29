@@ -23,12 +23,12 @@ const LiveWeather = (() => {
     return `https://api.open-meteo.com/v1/forecast?${query}`;
   }
 
-  async function fetchJson(url, signal) {
+  async function fetchJson(url, signal, timeoutMs = 12000) {
     const controller = new AbortController();
     const cancel = () => controller.abort();
     if (signal?.aborted) cancel();
     else signal?.addEventListener('abort', cancel, { once: true });
-    const timeout = setTimeout(cancel, 12000);
+    const timeout = setTimeout(cancel, timeoutMs);
     try {
       const response = await fetch(url, { signal: controller.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -96,16 +96,61 @@ const LiveWeather = (() => {
     return { hours, days, sky, timezone };
   }
 
-  function readCache() {
-    try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey));
-      if (cached?.forecast?.hours?.length === 24 && cached?.place) return cached;
-    } catch { /* Forecast still works when browser storage is unavailable. */ }
-    return null;
+  function placeKey(place) {
+    if (place.device) return 'device';
+    return `${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`;
+  }
+
+  function readStorage(key) {
+    try { return JSON.parse(localStorage.getItem(key)); }
+    catch { return null; }
+  }
+
+  function writeStorage(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch { /* Volatile app state still works if storage is unavailable. */ }
+  }
+
+  function readCache(place) {
+    const cached = readStorage(place ? `${cacheKey}:${placeKey(place)}` : cacheKey);
+    if (cached?.forecast?.hours?.length !== 24 || !cached.place) return null;
+    if (place?.device && (Math.abs(place.latitude - cached.place.latitude) > .02 ||
+        Math.abs(place.longitude - cached.place.longitude) > .02)) return null;
+    return cached;
   }
 
   function saveCache(value) {
-    try { localStorage.setItem(cacheKey, JSON.stringify(value)); } catch { /* Optional offline cache. */ }
+    writeStorage(cacheKey, value);
+    writeStorage(`${cacheKey}:${placeKey(value.place)}`, value);
+  }
+
+  function readLocations() { return readStorage('weather-app-locations-v1'); }
+  function saveLocations(value) { writeStorage('weather-app-locations-v1', value); }
+
+  function locate() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Konum özelliği kullanılamıyor'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+        const place = {
+          device: true, name: 'Cihaz konumu',
+          latitude: Number(coords.latitude.toFixed(4)), longitude: Number(coords.longitude.toFixed(4)),
+        };
+        if (location.origin === 'https://appassets.androidplatform.net') {
+          try {
+            const query = new URLSearchParams({ latitude: place.latitude, longitude: place.longitude });
+            const local = await fetchJson(`/device-place?${query}`, undefined, 2200);
+            if (typeof local.name === 'string' && local.name.trim()) {
+              place.name = local.name;
+              place.country = typeof local.country === 'string' ? local.country : '';
+            }
+          } catch { /* Reverse lookup is optional when the coordinates are already available. */ }
+        }
+        resolve(place);
+      }, reject, { enableHighAccuracy: false, maximumAge: 60000, timeout: 9000 });
+    });
   }
 
   function coordinatePlace(query) {
@@ -130,5 +175,5 @@ const LiveWeather = (() => {
     return normaliseForecast(await fetchJson(forecastUrl(place)));
   }
 
-  return { initialPlace, load, search, readCache, saveCache };
+  return { initialPlace, load, search, readCache, saveCache, placeKey, readLocations, saveLocations, locate };
 })();

@@ -41,8 +41,25 @@ p, h1, h2, h3 { margin: 0; }
   padding-top: max(16px, env(safe-area-inset-top));
   padding-bottom: 15px;
 }
-.location { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 750; }
-.sample { font-size: 12px; color: var(--muted); margin: 4px 0 0 23px; }
+.location-label { flex: 1; min-width: 0; }
+.location { position: relative; overflow: hidden; font-size: 15px; font-weight: 750; white-space: nowrap; }
+#location-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+.location-scroll { display: none; position: absolute; top: 0; left: 0; width: max-content; }
+.sample { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.live-status { margin: 0 2px 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-overflowing #location-name { animation: location-fallback var(--location-duration) infinite; }
+  .is-overflowing .location-scroll { display: block; animation: location-scroll var(--location-duration) linear infinite; }
+}
+@keyframes location-fallback {
+  0%, 24%, 100% { opacity: 1; }
+  25%, 99% { opacity: 0; }
+}
+@keyframes location-scroll {
+  0%, 24%, 100% { opacity: 0; transform: translateX(0); }
+  25% { opacity: 1; transform: translateX(0); }
+  80%, 99% { opacity: 1; transform: translateX(var(--location-shift)); }
+}
 .glyph { display: inline-block; vertical-align: middle; flex: none; width: 18px; height: 18px; }
 .scenario-trigger, .icon-button {
   display: inline-flex;
@@ -263,12 +280,15 @@ dialog::backdrop { background: #100e2b85; }
   body { background: color-mix(in srgb, var(--bg), var(--ink) 7%); }
 }
 
-.live-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
-.live-actions button { padding-inline: 10px; }
+.live-actions, .location-dialog-actions { display: flex; flex: none; gap: 5px; }
+.live-actions .glyph, .location-dialog-actions .glyph { width: 20px; height: 20px; color: var(--accent); }
+.visibility-label { display: flex; align-items: center; gap: 8px; }
+.visibility-label .glyph { width: 25px; height: 25px; color: var(--accent); }
+.visibility-label p { margin-top: 0; }
 .live-actions button:disabled { opacity: .65; cursor: wait; }
 .live-attribution { margin: 12px 2px 0; color: var(--muted); font-size: 12px; }
 .live-attribution a { color: inherit; }
-#location-search { display: flex; gap: 6px; }
+#location-search { display: flex; gap: 6px; margin-top: 10px; }
 #location-search input {
   min-width: 0;
   flex: 1;
@@ -280,9 +300,10 @@ dialog::backdrop { background: #100e2b85; }
   color: var(--ink);
   font: inherit;
 }
-#location-status { min-height: 20px; margin-top: 8px; color: var(--muted); font-size: 12px; }
-#location-results { display: grid; gap: 4px; }
-#location-results button {
+#location-status:not(:empty) { margin-top: 8px; color: var(--muted); font-size: 12px; }
+#location-results:not(:empty) { margin-top: 8px; }
+.location-options { display: grid; gap: 4px; }
+.location-options button {
   min-height: 44px;
   padding: 8px 11px;
   text-align: left;
@@ -290,3 +311,5 @@ dialog::backdrop { background: #100e2b85; }
   border: 1px solid var(--border);
   border-radius: 12px;
 }
+
+.location-options button[aria-pressed="true"] { background: var(--selection); border-color: var(--accent); }

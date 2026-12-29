@@ -78,7 +78,7 @@ def flows(page):
     assert phase_icon.evaluate("img => img.decode().then(() => img.naturalWidth)") > 0
     expect(page.get_by_text(re.compile(r"Ayın evresi|Bugün gökyüzü|Sonraki 5 gün", re.I))).to_have_count(0)
     rain_summary = page.locator("#chart-rain-summary")
-    expect(rain_summary).to_have_text("Yağış ihtimali %72, beklenen yağış 2,4 mm")
+    expect(rain_summary).to_have_text("Yağış ihtimali %72, beklenen yağış 2.4 mm")
     wind = page.locator("#hour-hero .wind-summary")
     expect(wind).to_have_text("Rüzgar 14 km/sa · Kuzeydoğu")
     page.evaluate("hours[0].wind_direction_10m = null; updateHour()")
@@ -91,7 +91,7 @@ def flows(page):
     expect(page.locator("#sky-today .sky-times time")).to_have_count(4)
     dates = page.locator(".daily-list time").evaluate_all("els => els.map(el => el.dateTime)")
     assert dates == page.evaluate("Array.from({length: 5}, (_, index) => demoDate(index + 1))")
-    expect(page.locator("#visibility-value")).to_have_text("7,5 km")
+    expect(page.locator("#visibility-value")).to_have_text("8 km")
     assert page.evaluate("""() => ['.chart-card','#sky-today','#daily-forecast','#visibility']
         .map(selector => document.querySelector(selector).getBoundingClientRect().top)
         .every((top, index, tops) => index === 0 || top > tops[index - 1])""")
@@ -111,9 +111,9 @@ def flows(page):
     expect(page.locator("[data-hour='3']")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#hour-hero .temp")).to_have_text("18°C")
     hero_card = page.locator("#hour-hero")
-    expect(hero_card.locator(".metrics p").first).to_have_text("Yağış %68 · 0,6 mm")
+    expect(hero_card.locator(".metrics p").first).to_have_text("Yağış %68 · 0.6 mm")
     expect(hero_card.locator(".metrics p")).to_have_count(2)
-    expect(rain_summary).to_have_text("Yağış ihtimali %68, beklenen yağış 0,6 mm")
+    expect(rain_summary).to_have_text("Yağış ihtimali %68, beklenen yağış 0.6 mm")
     expect(wind).to_have_text("Rüzgar 15 km/sa · Güneydoğu")
     assert hero_card.locator(".metrics p").first.evaluate("p => getComputedStyle(p).borderTopWidth") == "0px"
     assert hero_card.evaluate("el => getComputedStyle(el, '::before').content") == "none"
@@ -173,7 +173,7 @@ def flows(page):
     expect(page.locator(".widget-current strong")).to_have_text("18°")
     expect(page.locator(".widget-condition")).to_have_text("Yağmur")
     expect(page.locator(".widget-hour")).to_have_count(3)
-    expect(page.locator(".widget-hour").first).to_have_text(re.compile(r"15:00\s*19°\s*%73\s*5,4 mm"))
+    expect(page.locator(".widget-hour").first).to_have_text(re.compile(r"15:00\s*19°\s*%73\s*5.4 mm"))
     widget_icon = page.locator(".widget-current img")
     widget_icon.evaluate("(img) => img.decode()")
     first = widget_icon.screenshot(animations="allow")

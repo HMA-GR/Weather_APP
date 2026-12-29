@@ -24,7 +24,7 @@ scripts = [f"const embeddedIcons = {json.dumps(icons, separators=(',', ':'))};"]
 filenames = ["data.js"]
 if args.live_output:
     html = html.replace("<head>", """<head>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com; base-uri 'none'; form-action 'none'">""")
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; base-uri 'none'; form-action 'none'">""")
     filenames.extend(("vendor/astronomy.browser.min.js", "live.js"))
 filenames.append("app.js")
 for filename in filenames:

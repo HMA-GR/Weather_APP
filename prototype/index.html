@@ -12,20 +12,21 @@
 <body>
   <div class="app" id="app">
     <header class="topbar">
-      <div>
-        <p class="location"><span data-glyph="pin"></span><span id="location-name">İstanbul, Türkiye</span></p>
+      <div class="location-label">
+        <p class="location"><span id="location-name">İstanbul, Türkiye</span><span class="location-scroll" aria-hidden="true"></span></p>
         <p class="sample" id="demo-status">Örnek tahmin</p>
-        <p class="sample" id="live-status" role="status" hidden></p>
       </div>
       <button class="scenario-trigger" id="open-scenarios" type="button" aria-haspopup="dialog">
         <span data-glyph="sliders"></span> Senaryo
       </button>
       <div class="live-actions" id="live-actions" hidden>
-        <button class="scenario-trigger" id="open-location" type="button" aria-haspopup="dialog" hidden>Konum</button>
-        <button class="scenario-trigger" id="refresh-live" type="button" hidden>Yenile</button>
+        <button class="icon-button" id="open-location" type="button" aria-label="Konum ekle ve yönet" aria-haspopup="dialog" data-glyph="pin"></button>
+        <button class="icon-button" id="switch-location" type="button" aria-label="Konum değiştir" aria-haspopup="dialog" data-glyph="switchPlaces"></button>
+        <button class="icon-button" id="refresh-live" type="button" aria-label="Yenile" data-glyph="refresh"></button>
       </div>
     </header>
     <main id="main">
+      <p class="sample live-status" id="live-status" role="status" hidden></p>
       <section id="forecast" aria-labelledby="nav-forecast"></section>
       <section id="icons" aria-labelledby="nav-icons" hidden></section>
       <section id="widget" aria-labelledby="nav-widget" hidden></section>
@@ -38,15 +39,19 @@
     </nav>
     <dialog id="location-picker" aria-labelledby="location-title">
       <div class="dialog-header">
-        <h2 id="location-title">Konum ara</h2>
-        <form method="dialog"><button class="icon-button" aria-label="Kapat" data-glyph="close"></button></form>
+        <h2 id="location-title">Konumlar</h2>
+        <div class="location-dialog-actions">
+          <button class="icon-button" id="add-location" type="button" aria-label="Yeni konum ekle" aria-expanded="false" aria-controls="location-search" data-glyph="plus"></button>
+          <form method="dialog"><button class="icon-button" aria-label="Kapat" data-glyph="close"></button></form>
+        </div>
       </div>
-      <form id="location-search">
+      <div id="saved-locations" class="location-options" aria-label="Kayıtlı konumlar"></div>
+      <form id="location-search" hidden>
         <input type="search" name="query" aria-label="Şehir veya koordinat" placeholder="Şehir veya 41.01, 28.98" minlength="2" required>
         <button type="submit" class="scenario-trigger">Ara</button>
       </form>
       <p id="location-status" role="status"></p>
-      <div id="location-results"></div>
+      <div id="location-results" class="location-options"></div>
     </dialog>
     <dialog id="scenarios" aria-labelledby="scenario-title">
       <div class="dialog-header">
