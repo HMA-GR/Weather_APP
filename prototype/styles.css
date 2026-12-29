@@ -1,6 +1,10 @@
 :root {
   font-family: Roboto, "Segoe UI", system-ui, sans-serif;
   font-synthesis: none;
+  --bg: #e8eff7;
+  --hero: #cbddee;
+  --ink: #171c24;
+  --accent: #304d70;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-width: 280px; }
@@ -257,4 +261,32 @@ dialog::backdrop { background: #100e2b85; }
 .scenario-option .weather-icon { flex: none; width: 31px; height: 32px; }
 @media (min-width: 600px) {
   body { background: color-mix(in srgb, var(--bg), var(--ink) 7%); }
+}
+
+.live-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.live-actions button { padding-inline: 10px; }
+.live-actions button:disabled { opacity: .65; cursor: wait; }
+.live-attribution { margin: 12px 2px 0; color: var(--muted); font-size: 12px; }
+.live-attribution a { color: inherit; }
+#location-search { display: flex; gap: 6px; }
+#location-search input {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+#location-status { min-height: 20px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+#location-results { display: grid; gap: 4px; }
+#location-results button {
+  min-height: 44px;
+  padding: 8px 11px;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }

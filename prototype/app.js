@@ -27,9 +27,11 @@ const formatDay = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: '
 const formatDate = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' });
 const hourLabel = row => row.time.slice(11, 16);
 const dateLabel = row => row.time.slice(0, 10) === hours[0].time.slice(0, 10) ? 'Bugün' : 'Yarın';
-const surfaceCode = row => weather[row.weather_code][0];
-const mm = value => `${formatNumber.format(value)} mm`;
-const degrees = value => `${value}°`;
+const surfaceCode = row => weather[row.weather_code]?.[0] ?? 3;
+const conditionTitle = row => weather[row.weather_code] ? conditions[surfaceCode(row)].title : 'Hava durumu bilinmiyor';
+const mm = value => Number.isFinite(value) ? `${formatNumber.format(value)} mm` : '—';
+const degrees = value => Number.isFinite(value) ? `${formatNumber.format(value)}°` : '—';
+const percent = value => Number.isFinite(value) ? `%${value}` : '—';
 
 const windDirections = ['Kuzey', 'Kuzeydoğu', 'Doğu', 'Güneydoğu', 'Güney', 'Güneybatı', 'Batı', 'Kuzeybatı'];
 
@@ -47,7 +49,10 @@ let scenarioDay = true;
 let galleryDay = true;
 let selectedHour = 0;
 let activeTab = 'forecast';
-let hours = demoHours(scenarioCode, scenarioDay);
+const liveMode = typeof LiveWeather !== 'undefined';
+let liveForecast = null;
+let livePlace = liveMode ? LiveWeather.initialPlace : null;
+let hours = liveMode ? [] : demoHours(scenarioCode, scenarioDay);
 
 function iconName(code, day) {
   return conditions[code].icon.replace('{phase}', day ? 'day' : 'night');
@@ -85,15 +90,19 @@ function phasePicker(action, day) {
 }
 
 function renderForecast() {
+  if (!hours.length) {
+    forecast.innerHTML = '<section class="forecast-panel"><h1>Hava tahmini</h1><p class="section-copy">Konumu seçebilir veya tahmini yeniden isteyebilirsin.</p></section>';
+    return;
+  }
   forecast.innerHTML = `
     <div class="hero" id="hour-hero" aria-live="polite" aria-atomic="true"></div>
     <div class="hour-section">
-      <div class="section-head"><h2>Saatlik görünüm</h2><p>İstanbul saati</p></div>
+      <div class="section-head"><h2>Saatlik görünüm</h2><p>${liveMode ? 'Yerel saat' : 'İstanbul saati'}</p></div>
       <div class="hour-list" role="group" aria-label="Tahmin saati">
         ${hours.map((row, index) => `<button class="hour" type="button" data-hour="${index}"
-          aria-label="${dateLabel(row)} ${hourLabel(row)}, ${conditions[surfaceCode(row)].title}, ${row.temperature_2m} °C, yağış ihtimali yüzde ${row.precipitation_probability}, miktar ${mm(row.precipitation)}" aria-pressed="${index === selectedHour}">
+          aria-label="${dateLabel(row)} ${hourLabel(row)}, ${conditionTitle(row)}, ${degrees(row.temperature_2m)}, yağış ihtimali ${percent(row.precipitation_probability)}, miktar ${mm(row.precipitation)}" aria-pressed="${index === selectedHour}">
           <span>${index === 0 ? 'Şimdi' : hourLabel(row)}</span>${icon(surfaceCode(row), row.is_day, false)}
-          <strong>${degrees(row.temperature_2m)}</strong><small>%${row.precipitation_probability}</small>
+          <strong>${degrees(row.temperature_2m)}</strong><small>${percent(row.precipitation_probability)}</small>
         </button>`).join('')}
       </div>
       <div class="chart-card">
@@ -117,18 +126,19 @@ function renderForecast() {
 }
 
 function renderSky() {
-  const date = new Date(demoToday + 'T00:00:00Z');
+  const sky = liveMode ? liveForecast.sky : demoSky;
+  const date = new Date((liveMode ? sky.date : demoToday) + 'T00:00:00Z');
   return `<section class="forecast-panel" id="sky-today" aria-label="Ay ve güneş bilgileri">
     <div class="sky-phase">
-      ${meteoconsImage(demoSky.phaseIcon, false)}
-      <strong>${demoSky.phase}</strong>
-      <p>${formatDate.format(date)} · Örnek</p>
+      ${sky.phaseIcon ? meteoconsImage(sky.phaseIcon, false) : ''}
+      <strong>${sky.phase ?? 'Ay evresi bilinmiyor'}</strong>
+      <p>${formatDate.format(date)}${liveMode ? '' : ' · Örnek'}</p>
     </div>
     <dl class="sky-times">
-      <div><dt>${glyph('night')} Ay doğuşu</dt><dd><time>${demoSky.moonrise}</time></dd></div>
-      <div><dt>${glyph('night')} Ay batışı</dt><dd><time>${demoSky.moonset}</time></dd></div>
-      <div><dt>${glyph('day')} Gün doğumu</dt><dd><time>${demoSky.sunrise}</time></dd></div>
-      <div><dt>${glyph('day')} Gün batımı</dt><dd><time>${demoSky.sunset}</time></dd></div>
+      <div><dt>${glyph('night')} Ay doğuşu</dt><dd><time>${sky.moonrise ?? '—'}</time></dd></div>
+      <div><dt>${glyph('night')} Ay batışı</dt><dd><time>${sky.moonset ?? '—'}</time></dd></div>
+      <div><dt>${glyph('day')} Gün doğumu</dt><dd><time>${sky.sunrise ?? '—'}</time></dd></div>
+      <div><dt>${glyph('day')} Gün batımı</dt><dd><time>${sky.sunset ?? '—'}</time></dd></div>
     </dl>
   </section>`;
 }
@@ -136,12 +146,12 @@ function renderSky() {
 function renderDaily() {
   return `<section class="forecast-panel" id="daily-forecast" aria-label="Günlük tahmin">
     <p class="daily-key">En düşük / En yüksek</p>
-    <ul class="daily-list">${demoDays(scenarioCode).map(row => {
+    <ul class="daily-list">${(liveMode ? liveForecast.days : demoDays(scenarioCode)).map(row => {
       const code = surfaceCode(row);
       const date = new Date(row.date + 'T00:00:00Z');
       return `<li>
         <time datetime="${row.date}">${formatDay.format(date)}</time>
-        <div class="daily-condition">${icon(code, true, false)}<span>${conditions[code].title}</span></div>
+        <div class="daily-condition">${icon(code, true, false)}<span>${conditionTitle(row)}</span></div>
         <div class="daily-range"><span>${degrees(row.temperature_2m_min)}</span><strong>${degrees(row.temperature_2m_max)}</strong></div>
       </li>`;
     }).join('')}</ul>
@@ -154,8 +164,9 @@ const chartStep = chartWidth / 24;
 
 function chart() {
   const rainMax = Math.max(1, Math.ceil(Math.max(...hours.map(row => row.precipitation)) / 2) * 2);
-  const min = Math.floor(Math.min(...hours.map(row => row.temperature_2m)) / 2) * 2 - 2;
-  const max = Math.ceil(Math.max(...hours.map(row => row.temperature_2m)) / 2) * 2 + 2;
+  const temperatures = hours.map(row => row.temperature_2m).filter(Number.isFinite);
+  const min = temperatures.length ? Math.floor(Math.min(...temperatures) / 2) * 2 - 2 : -2;
+  const max = temperatures.length ? Math.ceil(Math.max(...temperatures) / 2) * 2 + 2 : 2;
   const x = index => chartLeft + (index + 0.5) * chartStep;
   const y = value => 102 - 89 * (value - min) / (max - min);
   const ticks = Array.from({ length: 5 }, (_, i) => {
@@ -169,16 +180,20 @@ function chart() {
   const labels = [0, 4, 8, 12, 16, 20, 23].map(index =>
     `<text x="${x(index)}" y="119" text-anchor="middle">${hourLabel(hours[index]).slice(0, 2)}</text>`).join('');
   const columns = hours.map((row, index) => {
+    if (row.is_current || !Number.isFinite(row.precipitation)) return '';
     const height = 89 * row.precipitation / rainMax;
     return `<rect class="column" x="${x(index) - 3.4}" y="${102 - height}" width="6.8" height="${height}" rx="2"/>`;
   }).join('');
-  const line = hours.map((row, index) => `${x(index)},${y(row.temperature_2m)}`).join(' ');
+  const line = hours.map((row, index) =>
+    Number.isFinite(row.temperature_2m) ? `${Number.isFinite(hours[index - 1]?.temperature_2m) ? 'L' : 'M'}${x(index)} ${y(row.temperature_2m)}` : ''
+  ).join(' ');
   const marker = x(selectedHour);
+  const selectedTemperature = hours[selectedHour].temperature_2m;
   return `<svg class="chart" viewBox="0 0 322 123" role="img" aria-label="Saatlik tahmin grafiği. Sol eksen yağış miktarı, milimetre. Sağ eksen sıcaklık, santigrat derece. Aynı değerler saatlik düğmelerde bulunur.">
     <g class="grid">${ticks}</g>${columns}
     <line class="cursor" x1="${marker}" x2="${marker}" y1="9" y2="102"/>
-    <polyline class="temperature" points="${line}"/>
-    <circle class="dot" cx="${marker}" cy="${y(hours[selectedHour].temperature_2m)}" r="3.8"/>
+    <path class="temperature" d="${line}"/>
+    ${Number.isFinite(selectedTemperature) ? `<circle class="dot" cx="${marker}" cy="${y(selectedTemperature)}" r="3.8"/>` : ''}
     ${labels}</svg>`;
 }
 
@@ -186,28 +201,28 @@ function updateHour() {
   const row = hours[selectedHour];
   const code = surfaceCode(row);
   const wind = windLabel(row);
-  const rainAmount = row.precipitation_probability === 0 ? 0 : row.precipitation;
+  const rainAmount = !liveMode && row.precipitation_probability === 0 ? 0 : row.precipitation;
   applyPalette();
   document.querySelector('#hour-hero').innerHTML = `
     <div class="hero-summary">
       <div>
-        <div class="temp">${row.temperature_2m}<span>°C</span></div>
-        <h1 class="condition">${conditions[code].title}</h1>
+        <div class="temp">${Number.isFinite(row.temperature_2m) ? formatNumber.format(row.temperature_2m) : '—'}<span>°C</span></div>
+        <h1 class="condition">${conditionTitle(row)}</h1>
       </div>
       ${icon(code, row.is_day, true, 'hero-icon')}
     </div>
     <div class="metrics">
-      <p>Yağış <strong>%${row.precipitation_probability} · ${mm(rainAmount)}</strong></p>
+      <p>Yağış <strong>${percent(row.precipitation_probability)} · ${mm(rainAmount)}</strong></p>
       ${wind ? `<p class="wind-summary">Rüzgar <strong>${wind}</strong></p>` : ''}
     </div>`;
   document.querySelector('#hour-chart').innerHTML = chart();
   document.querySelector('#chart-rain-summary').textContent =
-    `Yağış ihtimali %${row.precipitation_probability}, beklenen yağış ${mm(rainAmount)}`;
+    `Yağış ihtimali ${percent(row.precipitation_probability)}, beklenen yağış ${mm(rainAmount)}`;
   document.querySelector('#visibility').hidden = row.visibility === null;
   document.querySelector('#visibility-time').textContent = `${dateLabel(row)} · ${hourLabel(row)}`;
   document.querySelector('#visibility-value').textContent = row.visibility === null ? '' :
     row.visibility < 1000 ? `${formatNumber.format(row.visibility)} m` : `${formatNumber.format(row.visibility / 1000)} km`;
-  document.querySelector('#raw-code').textContent = `Open-Meteo weather_code ${row.weather_code} · ${weather[row.weather_code][1]}`;
+  document.querySelector('#raw-code').textContent = `Open-Meteo weather_code ${row.weather_code ?? '—'} · ${weather[row.weather_code]?.[1] ?? 'Veri yok'}`;
   forecast.querySelectorAll('[data-hour]').forEach(button => {
     button.setAttribute('aria-pressed', String(Number(button.dataset.hour) === selectedHour));
   });
@@ -236,6 +251,10 @@ function renderGallery() {
 }
 
 function renderWidget() {
+  if (!hours.length) {
+    widget.innerHTML = '<h1 class="section-title">Widget görünümü</h1><p class="section-copy">Tahmin alındığında widget görünümü burada açılır.</p>';
+    return;
+  }
   const current = hours[0];
   const code = surfaceCode(current);
   widget.innerHTML = `<h1 class="section-title">Ana ekran widget’ı</h1>
@@ -245,7 +264,7 @@ function renderWidget() {
       <div class="widget-box widget-small">
         <p class="widget-city">İstanbul</p>
         <div class="widget-current"><strong>${degrees(current.temperature_2m)}</strong>${icon(code, current.is_day, false)}</div>
-        <p class="widget-condition">${conditions[code].title}</p>
+        <p class="widget-condition">${conditionTitle(current)}</p>
       </div>
       <h2 class="widget-label">Geniş · 4 × 2</h2>
       <div class="widget-box">
@@ -254,12 +273,17 @@ function renderWidget() {
           <time datetime="${row.time}">${hourLabel(row)}</time>
           ${icon(surfaceCode(row), row.is_day, false)}
           <strong>${degrees(row.temperature_2m)}</strong>
-          <span aria-label="Yağış ihtimali yüzde ${row.precipitation_probability}">%${row.precipitation_probability}</span>
+          <span aria-label="Yağış ihtimali ${percent(row.precipitation_probability)}">${percent(row.precipitation_probability)}</span>
           <span aria-label="Beklenen yağış ${mm(row.precipitation)}">${mm(row.precipitation)}</span>
         </div>`).join('')}</div>
         <p class="widget-key">% Yağış ihtimali · mm Yağış miktarı</p>
       </div>
     </div>`;
+  if (liveMode) {
+    const [small, wide] = widget.querySelectorAll('.widget-city');
+    small.textContent = livePlace.name;
+    wide.textContent = `${livePlace.name} · Sonraki üç saat`;
+  }
 }
 
 function renderScenarios() {
@@ -343,7 +367,97 @@ gallery.addEventListener('click', event => {
   });
 });
 reducedMotion.addEventListener('change', () => {
-  if (activeTab === 'forecast') updateHour();
+  if (activeTab === 'forecast' && hours.length) updateHour();
   if (activeTab === 'icons') renderGallery();
 });
-renderForecast();
+function startLive() {
+  const status = document.querySelector('#live-status');
+  const refresh = document.querySelector('#refresh-live');
+  const picker = document.querySelector('#location-picker');
+  const search = document.querySelector('#location-search');
+  const searchStatus = document.querySelector('#location-status');
+  const results = document.querySelector('#location-results');
+  const locationName = document.querySelector('#location-name');
+  document.querySelector('#open-scenarios').hidden = true;
+  document.querySelector('#demo-status').hidden = true;
+  status.hidden = false;
+  refresh.hidden = false;
+  document.querySelector('#open-location').hidden = false;
+  document.querySelector('#live-actions').hidden = false;
+  document.querySelector('#live-attribution').hidden = false;
+
+  function showForecast(place, data) {
+    liveForecast = data;
+    livePlace = place;
+    hours = data.hours;
+    selectedHour = 0;
+    locationName.textContent = [place.name, place.country].filter(Boolean).join(', ');
+    applyPalette();
+    if (activeTab === 'forecast') renderForecast();
+    if (activeTab === 'widget') renderWidget();
+  }
+
+  let cached = LiveWeather.readCache();
+  const clock = value => new Intl.DateTimeFormat('tr-TR', {
+    hour: '2-digit', minute: '2-digit', timeZone: cached?.forecast.timezone,
+  }).format(value);
+  if (cached) showForecast(cached.place, cached.forecast);
+  else renderForecast();
+
+  let forecastRequest = 0;
+  async function refreshForecast(place) {
+    const request = ++forecastRequest;
+    status.textContent = `${place.name} · Tahmin alınıyor…`;
+    refresh.disabled = true;
+    try {
+      const data = await LiveWeather.load(place);
+      if (request !== forecastRequest) return;
+      cached = { place, forecast: data, savedAt: Date.now() };
+      LiveWeather.saveCache(cached);
+      showForecast(place, data);
+      status.textContent = `Son güncelleme ${clock(cached.savedAt)}`;
+    } catch {
+      if (request !== forecastRequest) return;
+      status.textContent = cached ? `${place.name} güncellenemedi · Son kayıt ${clock(cached.savedAt)}` :
+        'Tahmin alınamadı. Bağlantını kontrol edip yeniden dene.';
+    } finally {
+      if (request === forecastRequest) refresh.disabled = false;
+    }
+  }
+
+  refresh.addEventListener('click', () => refreshForecast(livePlace));
+  document.querySelector('#open-location').addEventListener('click', () => picker.showModal());
+  let searchRequest;
+  search.addEventListener('submit', async event => {
+    event.preventDefault();
+    searchRequest?.abort();
+    const controller = new AbortController();
+    searchRequest = controller;
+    const query = new FormData(search).get('query').trim();
+    results.replaceChildren();
+    if (query.length < 2) return;
+    searchStatus.textContent = 'Konum aranıyor…';
+    try {
+      const places = await LiveWeather.search(query, controller.signal);
+      if (controller.signal.aborted) return;
+      searchStatus.textContent = places.length ? '' : 'Konum bulunamadı.';
+      for (const place of places) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = [...new Set([place.name, place.admin1, place.country].filter(Boolean))].join(' · ');
+        button.addEventListener('click', () => {
+          picker.close();
+          refreshForecast(place);
+        });
+        results.append(button);
+      }
+    } catch {
+      if (!controller.signal.aborted) searchStatus.textContent = 'Konum araması şu anda kullanılamıyor.';
+    }
+  });
+  picker.addEventListener('close', () => searchRequest?.abort());
+  refreshForecast(livePlace);
+}
+
+if (liveMode) startLive();
+else renderForecast();

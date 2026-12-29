@@ -13,23 +13,41 @@
   <div class="app" id="app">
     <header class="topbar">
       <div>
-        <p class="location"><span data-glyph="pin"></span> İstanbul, Türkiye</p>
-        <p class="sample">Örnek tahmin</p>
+        <p class="location"><span data-glyph="pin"></span><span id="location-name">İstanbul, Türkiye</span></p>
+        <p class="sample" id="demo-status">Örnek tahmin</p>
+        <p class="sample" id="live-status" role="status" hidden></p>
       </div>
       <button class="scenario-trigger" id="open-scenarios" type="button" aria-haspopup="dialog">
         <span data-glyph="sliders"></span> Senaryo
       </button>
+      <div class="live-actions" id="live-actions" hidden>
+        <button class="scenario-trigger" id="open-location" type="button" aria-haspopup="dialog" hidden>Konum</button>
+        <button class="scenario-trigger" id="refresh-live" type="button" hidden>Yenile</button>
+      </div>
     </header>
     <main id="main">
       <section id="forecast" aria-labelledby="nav-forecast"></section>
       <section id="icons" aria-labelledby="nav-icons" hidden></section>
       <section id="widget" aria-labelledby="nav-widget" hidden></section>
+      <p class="live-attribution" id="live-attribution" hidden>Tahmin verisi <a href="https://open-meteo.com/">Open-Meteo</a></p>
     </main>
     <nav class="bottom-nav" aria-label="Alt gezinme">
       <button id="nav-forecast" data-tab="forecast" aria-current="page"><span data-glyph="forecast"></span>Tahmin</button>
       <button id="nav-icons" data-tab="icons"><span data-glyph="sparkles"></span>İkonlar</button>
       <button id="nav-widget" data-tab="widget"><span data-glyph="widget"></span>Widget</button>
     </nav>
+    <dialog id="location-picker" aria-labelledby="location-title">
+      <div class="dialog-header">
+        <h2 id="location-title">Konum ara</h2>
+        <form method="dialog"><button class="icon-button" aria-label="Kapat" data-glyph="close"></button></form>
+      </div>
+      <form id="location-search">
+        <input type="search" name="query" aria-label="Şehir veya koordinat" placeholder="Şehir veya 41.01, 28.98" minlength="2" required>
+        <button type="submit" class="scenario-trigger">Ara</button>
+      </form>
+      <p id="location-status" role="status"></p>
+      <div id="location-results"></div>
+    </dialog>
     <dialog id="scenarios" aria-labelledby="scenario-title">
       <div class="dialog-header">
         <div><h2 id="scenario-title">Hava senaryosu</h2><p>Bir koşul ve günün bir bölümünü seç.</p></div>

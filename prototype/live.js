@@ -1,0 +1,134 @@
+'use strict';
+
+const LiveWeather = (() => {
+  const initialPlace = { name: 'İstanbul', country: 'Türkiye', latitude: 41.0082, longitude: 28.9784 };
+  const cacheKey = 'weather-app-live-v1';
+  const hourlyFields = [
+    'temperature_2m', 'precipitation_probability', 'precipitation', 'weather_code', 'is_day',
+    'visibility', 'wind_speed_10m', 'wind_direction_10m',
+  ];
+  const dailyFields = ['weather_code', 'temperature_2m_min', 'temperature_2m_max', 'sunrise', 'sunset'];
+  const currentFields = ['temperature_2m', 'weather_code', 'is_day', 'wind_speed_10m', 'wind_direction_10m'];
+  const lunarPhases = [
+    ['Yeni ay', 'new'], ['Büyüyen hilal', 'waxing-crescent'], ['İlk dördün', 'first-quarter'],
+    ['Büyüyen şişkin ay', 'waxing-gibbous'], ['Dolunay', 'full'], ['Küçülen şişkin ay', 'waning-gibbous'],
+    ['Son dördün', 'last-quarter'], ['Küçülen hilal', 'waning-crescent'],
+  ];
+
+  function forecastUrl(place) {
+    const query = new URLSearchParams({
+      latitude: place.latitude, longitude: place.longitude, timezone: 'auto', timeformat: 'unixtime',
+      forecast_days: '7', current: currentFields.join(','), hourly: hourlyFields.join(','), daily: dailyFields.join(','),
+    });
+    return `https://api.open-meteo.com/v1/forecast?${query}`;
+  }
+
+  async function fetchJson(url, signal) {
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener('abort', cancel, { once: true });
+    const timeout = setTimeout(cancel, 12000);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', cancel);
+    }
+  }
+
+  function normaliseForecast(data) {
+    const { current, hourly, daily, timezone } = data;
+    const time = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const localTime = stamp => time.format(new Date(stamp * 1000)).replace(' ', 'T');
+    const localHour = stamp => Number.isFinite(stamp) ? localTime(stamp).slice(11, 16) : null;
+    const number = (object, field, index) => {
+      const value = index === undefined ? object?.[field] : object?.[field]?.[index];
+      return Number.isFinite(value) ? value : null;
+    };
+    if (!current || !Number.isFinite(current.time) || !Array.isArray(hourly?.time) || !Array.isArray(daily?.time)) {
+      throw new Error('Tahmin verisi eksik');
+    }
+    const start = hourly.time.findIndex(stamp => stamp > current.time);
+    if (start < 0 || start + 23 > hourly.time.length) throw new Error('Saatlik tahmin verisi eksik');
+    const hours = hourly.time.slice(start, start + 23).map((stamp, offset) => ({
+      time: localTime(stamp),
+      ...Object.fromEntries(hourlyFields.map(field => [field, number(hourly, field, start + offset)])),
+    }));
+    // The first item is current conditions; its rain metrics describe the upcoming hourly interval.
+    hours.unshift({ ...hours[0], is_current: true, time: localTime(current.time),
+      ...Object.fromEntries(currentFields.map(field => [field, number(current, field) ?? hours[0][field]])) });
+    const today = hours[0].time.slice(0, 10);
+    const todayIndex = daily.time.findIndex(stamp => localTime(stamp).startsWith(today));
+    if (todayIndex < 0) throw new Error('Günlük tahmin verisi eksik');
+    const days = daily.time.slice(todayIndex + 1, todayIndex + 6).map((stamp, offset) => {
+      const index = todayIndex + 1 + offset;
+      return {
+        date: localTime(stamp).slice(0, 10), weather_code: number(daily, 'weather_code', index),
+        temperature_2m_min: number(daily, 'temperature_2m_min', index),
+        temperature_2m_max: number(daily, 'temperature_2m_max', index),
+      };
+    });
+    const sunset = localHour(daily.sunset?.[todayIndex]);
+    const sunrise = localHour(daily.sunrise?.[todayIndex]);
+    const dayStart = daily.time[todayIndex];
+    const dayEnd = daily.time[todayIndex + 1] ?? dayStart + 86400;
+    const sky = { date: today, sunrise, sunset, moonrise: null, moonset: null };
+    if (typeof Astronomy !== 'undefined' && Number.isFinite(data.latitude) && Number.isFinite(data.longitude)) {
+      const observer = new Astronomy.Observer(data.latitude, data.longitude, 0);
+      const startTime = new Date(dayStart * 1000);
+      const phaseAngle = Astronomy.MoonPhase(new Date(current.time * 1000));
+      const [phase, icon] = lunarPhases[Math.round(phaseAngle / 45) % lunarPhases.length];
+      const duration = (dayEnd - dayStart) / 86400;
+      const findMoon = direction => {
+        const event = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, direction, startTime, duration);
+        if (!event) return null;
+        const stamp = event.date.getTime() / 1000;
+        return stamp < dayEnd ? localHour(stamp) : null;
+      };
+      Object.assign(sky, { phase, phaseIcon: `moon-${icon}`, moonrise: findMoon(1), moonset: findMoon(-1) });
+    }
+    return { hours, days, sky, timezone };
+  }
+
+  function readCache() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey));
+      if (cached?.forecast?.hours?.length === 24 && cached?.place) return cached;
+    } catch { /* Forecast still works when browser storage is unavailable. */ }
+    return null;
+  }
+
+  function saveCache(value) {
+    try { localStorage.setItem(cacheKey, JSON.stringify(value)); } catch { /* Optional offline cache. */ }
+  }
+
+  function coordinatePlace(query) {
+    const pair = query.match(/^(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)$/);
+    if (!pair) return null;
+    const latitude = Number(pair[1]);
+    const longitude = Number(pair[2]);
+    return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ?
+      { name: `${latitude}, ${longitude}`, latitude, longitude } : null;
+  }
+
+  async function search(query, signal) {
+    const coordinate = coordinatePlace(query);
+    if (coordinate) return [coordinate];
+    const params = new URLSearchParams({ name: query, count: '8', language: 'tr', format: 'json' });
+    const data = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?${params}`, signal);
+    return (data.results ?? []).filter(place => typeof place.name === 'string' &&
+      Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
+  }
+
+  async function load(place) {
+    return normaliseForecast(await fetchJson(forecastUrl(place)));
+  }
+
+  return { initialPlace, load, search, readCache, saveCache };
+})();

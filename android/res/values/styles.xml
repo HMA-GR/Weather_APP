@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Weather APP</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#E8EFF7</item>
+        <item name="android:statusBarColor">#E8EFF7</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#172336</item>
+    </style>
+</resources>
