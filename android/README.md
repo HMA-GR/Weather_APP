@@ -27,6 +27,19 @@ unset WEATHER_STORE_PASSWORD
 
 APK `android/build/Weather-APP.apk` yolunda çıkar. Derleme paketin imzasını doğrular. Ayrı bir anahtar parolası varsa `WEATHER_KEY_PASSWORD` ile verilebilir. Mevcut kuruluma güncelleme yüklemek için aynı imzalama anahtarı kullanılmalı ve `AndroidManifest.xml` içindeki `versionCode` artırılmalı. Anahtar dosyasını ve parolasını depodan ayrı ve güvenli bir yerde yedekle. GitHub sürümü ilgili kaynak kodunu ve depodaki imzalanmış APK bağlantısını içerir.
 
+## GitHub Actions ile imzalama
+
+Depo ayarlarında **Settings → Secrets and variables → Actions** altında iki sır kullanılır.
+
+| Sır | İçerik |
+| --- | --- |
+| `WEATHER_KEYSTORE_B64` | Sürüm 1.0.1’i imzalayan PKCS12 dosyasının Base64 değeri |
+| `WEATHER_STORE_PASSWORD` | Aynı PKCS12 dosyasının parolası |
+
+**Actions → İmzalı Android APK → Run workflow** ile derlemeyi başlat. Yeni bir `v...` etiketi gönderildiğinde de derleme tetiklenir. İmzalı APK, tamamlanan çalışmanın **Artifacts → Weather-APP** bölümünden indirilir. İş akışı imzayı 1.0.1 sertifikasının SHA-256 iziyle karşılaştırır. GitHub sürüm sayfasına APK eklemek için indirilen dosyayı kullan.
+
+Yeni sürüm oluştururken manifestteki `versionCode` değerini artır. 1.0.1 sürümünde bu değer `2` olarak kullanılır.
+
 ## Veri ve doğrulama
 
 - Varsayılan konum İstanbul. Arama şehir, ilçe veya ondalık enlem ve boylam kabul eder.

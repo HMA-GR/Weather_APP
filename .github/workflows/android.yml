@@ -1,0 +1,58 @@
+name: İmzalı Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK bileşenlerini kur
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: APK derle ve imzayı doğrula
+        env:
+          WEATHER_KEYSTORE_B64: ${{ secrets.WEATHER_KEYSTORE_B64 }}
+          WEATHER_STORE_PASSWORD: ${{ secrets.WEATHER_STORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${WEATHER_KEYSTORE_B64:?WEATHER_KEYSTORE_B64 sırrını ekle}"
+          : "${WEATHER_STORE_PASSWORD:?WEATHER_STORE_PASSWORD sırrını ekle}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export WEATHER_KEYSTORE="$RUNNER_TEMP/weather-app.p12"
+          trap 'rm -f -- "$WEATHER_KEYSTORE"' EXIT
+          printf '%s' "$WEATHER_KEYSTORE_B64" | base64 --decode > "$WEATHER_KEYSTORE"
+          unset WEATHER_KEYSTORE_B64
+          ./android/build.sh
+          unset WEATHER_STORE_PASSWORD
+          fingerprint="$("$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs android/build/Weather-APP.apk |
+            awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ { print tolower($2) }')"
+          expected=e4bfb6edf335524d6c4cee8e354775992b28597011d3de9c9b94739543d0f18b
+          if [[ "$fingerprint" != "$expected" ]]; then
+            printf '%s\n' 'APK imzası Weather APP 1.0.1 sertifikasıyla eşleşmiyor.' >&2
+            exit 1
+          fi
+
+      - name: İmzalı APK’yı sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: Weather-APP
+          path: android/build/Weather-APP.apk
+          if-no-files-found: error
