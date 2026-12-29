@@ -14,9 +14,15 @@ output="${WEATHER_BUILD_DIR:-$PWD/android/build}"
 mkdir -p "$output"/{assets,classes,dex,generated}
 python3 prototype/build.py --live-output "$output/assets/index.html"
 
+version_args=()
+if [[ -n "${WEATHER_VERSION_CODE:-}" || -n "${WEATHER_VERSION_NAME:-}" ]]; then
+  : "${WEATHER_VERSION_CODE:?Set WEATHER_VERSION_CODE together with WEATHER_VERSION_NAME}"
+  : "${WEATHER_VERSION_NAME:?Set WEATHER_VERSION_NAME together with WEATHER_VERSION_CODE}"
+  version_args=(--replace-version --version-code "$WEATHER_VERSION_CODE" --version-name "$WEATHER_VERSION_NAME")
+fi
 "$tools/aapt2" compile --dir android/res -o "$output/resources.zip"
 "$tools/aapt2" link -o "$output/resources.apk" -I "$platform" --manifest android/AndroidManifest.xml \
-  --java "$output/generated" -A "$output/assets" "$output/resources.zip"
+  --java "$output/generated" -A "$output/assets" "${version_args[@]}" "$output/resources.zip"
 mapfile -t sources < <(find android/src "$output/generated" -name '*.java' -type f)
 if [ -n "${WEATHER_ECJ_JAR:-}" ]; then
   java -jar "$WEATHER_ECJ_JAR" -1.8 -proc:none -bootclasspath "$platform" -d "$output/classes" "${sources[@]}"

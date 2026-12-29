@@ -25,7 +25,7 @@ export WEATHER_STORE_PASSWORD
 unset WEATHER_STORE_PASSWORD
 ~~~
 
-APK `android/build/Weather-APP.apk` yolunda çıkar. Derleme paketin imzasını doğrular. Ayrı bir anahtar parolası varsa `WEATHER_KEY_PASSWORD` ile verilebilir. Mevcut kuruluma güncelleme yüklemek için aynı imzalama anahtarı kullanılmalı ve `AndroidManifest.xml` içindeki `versionCode` artırılmalı. Anahtar dosyasını ve parolasını depodan ayrı ve güvenli bir yerde yedekle. GitHub sürümü ilgili kaynak kodunu ve depodaki imzalanmış APK bağlantısını içerir.
+APK `android/build/Weather-APP.apk` yolunda çıkar. Derleme paketin imzasını doğrular. Ayrı bir anahtar parolası varsa `WEATHER_KEY_PASSWORD` ile verilebilir. Elle derlenen bir güncellemeyi mevcut kurulumun üzerine yüklemek için aynı imzalama anahtarını ve daha yüksek bir `versionCode` kullan. Anahtar dosyasını ve parolasını depodan ayrı ve güvenli bir yerde yedekle. GitHub sürümü ilgili kaynak kodunu ve depodaki imzalanmış APK bağlantısını içerir.
 
 ## GitHub Actions ile imzalama
 
@@ -36,9 +36,11 @@ Depo ayarlarında **Settings → Secrets and variables → Actions** altında ik
 | `WEATHER_KEYSTORE_B64` | Sürüm 1.0.1’i imzalayan PKCS12 dosyasının Base64 değeri |
 | `WEATHER_STORE_PASSWORD` | Aynı PKCS12 dosyasının parolası |
 
-**Actions → İmzalı Android APK → Run workflow** ile derlemeyi başlat. Yeni bir `v...` etiketi gönderildiğinde de derleme tetiklenir. İmzalı APK, tamamlanan çalışmanın **Artifacts → Weather-APP** bölümünden indirilir. İş akışı imzayı 1.0.1 sertifikasının SHA-256 iziyle karşılaştırır. GitHub sürüm sayfasına APK eklemek için indirilen dosyayı kullan.
+**Actions → İmzalı Android APK → Run workflow** ile bir test APK’sı derlenir. İmzalı paket tamamlanan çalışmanın **Artifacts → Weather-APP** bölümünde bulunur.
 
-Yeni sürüm oluştururken manifestteki `versionCode` değerini artır. 1.0.1 sürümünde bu değer `2` olarak kullanılır.
+Bir güncelleme yayımlanacaksa test edilen commit’e `v1.0.2` gibi yeni bir sürüm etiketi gönderilir. İş akışı etiketin adını APK sürüm adı olarak kullanır. İmzayı 1.0.1 sertifikasıyla ve APK kimliğini beklenen sürümle karşılaştırdıktan sonra `Weather-APP.apk` dosyasını GitHub Release olarak yayımlar.
+
+GitHub Actions her yeni çalışmaya `2 + GITHUB_RUN_NUMBER` değeriyle artan bir `versionCode` verir. Bu hesaplama mevcut imzalı 1.0.1 sürümünün kodu olan `2` değerinin üzerinde başlar. Aynı çalıştırma yeniden denendiğinde kod korunur. Manifestte elle sürüm kodu değişikliği gerekmez.
 
 ## Veri ve doğrulama
 

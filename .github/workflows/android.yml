@@ -22,6 +22,24 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: APK sürümünü belirle
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Version code 2 is already in use by the first APK signed with this key.
+          version_code=$((2 + GITHUB_RUN_NUMBER))
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              printf '%s\n' 'Yayın etiketi v1.0.2 biçiminde olmalı.' >&2
+              exit 1
+            fi
+            version_name="${GITHUB_REF_NAME#v}"
+          else
+            version_name="test-${GITHUB_RUN_NUMBER}"
+          fi
+          printf 'WEATHER_VERSION_CODE=%s\nWEATHER_VERSION_NAME=%s\n' "$version_code" "$version_name" >> "$GITHUB_ENV"
+          printf 'APK sürümü %s (versionCode %s)\n' "$version_name" "$version_code"
+
       - name: Android SDK bileşenlerini kur
         shell: bash
         run: |
@@ -66,6 +84,13 @@ jobs:
             printf '%s\n' 'APK imzası Weather APP 1.0.1 sertifikasıyla eşleşmiyor.' >&2
             exit 1
           fi
+          metadata="$("$WEATHER_BUILD_TOOLS/aapt" dump badging android/build/Weather-APP.apk)"
+          package_info="${metadata%%$'\n'*}"
+          if [[ "$package_info" != *"name='dev.weatherapp' versionCode='$WEATHER_VERSION_CODE' versionName='$WEATHER_VERSION_NAME'"* ]]; then
+            printf '%s\n' 'APK sürümü veya uygulama kimliği beklenen değerle eşleşmiyor.' >&2
+            exit 1
+          fi
+          printf '%s\n' "$package_info"
 
       - name: İmzalı APK’yı sakla
         uses: actions/upload-artifact@v4
@@ -73,3 +98,34 @@ jobs:
           name: Weather-APP
           path: android/build/Weather-APP.apk
           if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Weather-APP
+          path: release
+
+      - name: İmzalı APK’yı GitHub Release olarak yayımla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > release-info.json; then
+            if ! jq -e '.assets | any(.name == "Weather-APP.apk")' release-info.json >/dev/null; then
+              gh release upload "$GITHUB_REF_NAME" release/Weather-APP.apk --repo "$GITHUB_REPOSITORY"
+            fi
+            if jq -e '.isDraft' release-info.json >/dev/null; then
+              gh release edit "$GITHUB_REF_NAME" --draft=false --repo "$GITHUB_REPOSITORY"
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" release/Weather-APP.apk \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+              --title "Weather APP ${GITHUB_REF_NAME#v}"
+          fi
