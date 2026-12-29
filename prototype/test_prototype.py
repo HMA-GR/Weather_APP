@@ -119,8 +119,7 @@ def flows(page):
     assert hero_card.evaluate("el => getComputedStyle(el, '::before').content") == "none"
     assert hero_card.evaluate("el => getComputedStyle(el, '::after').content") == "none"
     expect(hero_card).not_to_have_text(re.compile("Bugün|Gündüz|Gece|17:00"))
-    page.locator(".details summary").click()
-    expect(page.locator("#raw-code")).to_contain_text("weather_code 61")
+    expect(page.get_by_text("Hava kodu ayrıntısı", exact=True)).to_have_count(0)
     chart = page.locator(".chart")
     width = chart.bounding_box()["width"]
     chart.click(position={"x": round(width * (30 + 4.5 * 260 / 24) / 322), "y": 40})

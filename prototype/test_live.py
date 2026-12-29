@@ -86,6 +86,11 @@ def main():
         expect(page.locator("#location-name")).to_have_text("Kadıköy, Türkiye")
         assert requested == [(41.1234, 28.5678)]
         expect(page.locator(".location svg")).to_have_count(0)
+        expect(page.locator(".live-actions button")).to_have_count(2)
+        assert page.locator(".live-actions button").evaluate_all(
+            "buttons => buttons.every(button => getComputedStyle(button).borderTopWidth === '0px')"
+        )
+        expect(page.get_by_text("Hava kodu ayrıntısı", exact=True)).to_have_count(0)
         expect(page.locator(".hero .temp")).to_have_text("19°C")
         expect(page.locator(".hero .metrics p").first).to_have_text("Yağış %35 · 3.3 mm")
         expect(page.locator(".hero .wind-summary")).to_have_text("Rüzgar 15 km/sa · Güneybatı")
@@ -120,7 +125,7 @@ def main():
             const style = getComputedStyle(el);
             return style.textOverflow === 'ellipsis' && style.whiteSpace === 'nowrap';
         }""")
-        page.get_by_role("button", name="Konum değiştir", exact=True).click()
+        page.get_by_role("button", name="Konum ekle ve yönet", exact=True).click()
         expect(page.get_by_role("button", name=f"{long_city} · Türkiye", exact=True)).to_have_attribute("aria-pressed", "true")
         page.get_by_role("button", name="Berlin · Almanya", exact=True).click()
         expect(page.locator("#location-name")).to_have_text("Berlin, Almanya")
@@ -137,10 +142,18 @@ def main():
         expect(page.locator("#live-status")).to_contain_text("Son kayıt")
         expect(page.locator("#location-name")).to_have_text("Berlin, Almanya")
         expect(page.locator(".hero .temp")).to_have_text("19°C")
-        page.get_by_role("button", name="Konum değiştir", exact=True).click()
+        page.get_by_role("button", name="Konum ekle ve yönet", exact=True).click()
         page.get_by_role("button", name=f"{long_city} · Türkiye", exact=True).click()
         expect(page.locator("#live-status")).to_contain_text("Son kayıt")
         expect(page.locator("#location-name")).to_have_text(f"{long_city}, Türkiye")
+        page.get_by_role("button", name="Konum ekle ve yönet", exact=True).click()
+        page.get_by_role("button", name=f"{long_city} konumunu sil", exact=True).click()
+        expect(page.get_by_role("button", name=f"{long_city} · Türkiye", exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name="Berlin · Almanya", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#location-name")).to_have_text("Berlin, Almanya")
+        page.reload()
+        page.get_by_role("button", name="Konum ekle ve yönet", exact=True).click()
+        expect(page.get_by_role("button", name=f"{long_city} · Türkiye", exact=True)).to_have_count(0)
         page.evaluate("localStorage.clear()")
         page.reload()
         expect(page.locator("#live-status")).to_contain_text("Tahmin alınamadı")
@@ -152,9 +165,32 @@ def main():
         denied.route(url, lambda route: route.fulfill(path=html, content_type="text/html; charset=utf-8"))
         denied.route("https://api.open-meteo.com/v1/forecast?**", serve_forecast)
         denied.goto(url)
-        expect(denied.locator("#live-status")).to_contain_text("Telefon konumu alınamadı · Son güncelleme")
+        expect(denied.locator("#live-status")).to_contain_text("Konum izni verilmedi · Son güncelleme")
         expect(denied.locator("#location-name")).to_have_text("İstanbul, Türkiye")
         assert requested[-1] == (41.0082, 28.9784)
+        android = browser.new_page(user_agent="Mozilla/5.0 WeatherAPP/Android")
+        android.route(url, lambda route: route.fulfill(path=html, content_type="text/html; charset=utf-8"))
+        android.route("https://appassets.androidplatform.net/device-place?**", lambda route: route.fulfill(json={}))
+        android.route("https://api.open-meteo.com/v1/forecast?**", serve_forecast)
+        android.add_init_script("""
+          window.addEventListener('load', () => {
+            const channel = new MessageChannel();
+            channel.port1.onmessage = event => {
+              if (event.data !== 'locate') return;
+              const value = window.mockDeviceError
+                ? {error: window.mockDeviceError} : {latitude: 38.4127, longitude: 27.1384};
+              channel.port1.postMessage(JSON.stringify(value));
+            };
+            window.postMessage('weather-app-location', location.origin, [channel.port2]);
+          });
+        """)
+        android.goto(url)
+        expect(android.locator("#live-status")).to_contain_text("Son güncelleme")
+        expect(android.locator("#location-name")).to_have_text("Cihaz konumu")
+        assert requested[-1] == (38.4127, 27.1384)
+        android.evaluate("window.mockDeviceError = 'disabled'")
+        android.get_by_role("button", name="Yenile", exact=True).click()
+        expect(android.locator("#live-status")).to_contain_text("Telefonda konum kapalı · Son kayıt")
         browser.close()
     print("PASS live forecast, moon phase, timezone, location search, cache and failure states")
 

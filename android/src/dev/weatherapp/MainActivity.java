@@ -1,16 +1,15 @@
 package dev.weatherapp;
 
-import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.location.Address;
 import android.location.Geocoder;
+import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
-import android.webkit.GeolocationPermissions;
-import android.webkit.WebChromeClient;
+import android.webkit.WebMessage;
+import android.webkit.WebMessagePort;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -29,18 +28,19 @@ public final class MainActivity extends Activity {
     private static final String APP_HOST = "appassets.androidplatform.net";
     private static final String APP_ORIGIN = "https://" + APP_HOST;
     private static final String APP_URL = APP_ORIGIN + "/index.html";
-    private static final int LOCATION_REQUEST = 1;
     private WebView web;
-    private GeolocationPermissions.Callback locationCallback;
+    private DeviceLocator locator;
+    private WebMessagePort locationChannel;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        locator = new DeviceLocator(this);
         web = new WebView(this);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setGeolocationEnabled(true);
+        settings.setUserAgentString(settings.getUserAgentString() + " WeatherAPP/Android");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -65,6 +65,11 @@ public final class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                if (APP_URL.equals(url) && APP_URL.equals(view.getUrl())) connectLocation(view);
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (APP_URL.equals(uri.toString())) return false;
@@ -79,29 +84,49 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                if (!APP_ORIGIN.equals(origin) || locationCallback != null) {
-                    callback.invoke(origin, false, false);
-                } else if (hasLocationPermission()) {
-                    callback.invoke(origin, true, false);
-                } else {
-                    locationCallback = callback;
-                    requestPermissions(new String[] {
-                        Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION
-                    }, LOCATION_REQUEST);
-                }
-            }
-        });
         setContentView(web);
         web.loadUrl(APP_URL);
+    }
+
+    private void connectLocation(WebView view) {
+        if (locationChannel != null) {
+            locator.cancel();
+            locationChannel.close();
+        }
+        WebMessagePort[] ports = view.createWebMessageChannel();
+        locationChannel = ports[0];
+        locationChannel.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            @Override
+            public void onMessage(WebMessagePort port, WebMessage message) {
+                if (!"locate".equals(message.getData()) || !APP_URL.equals(view.getUrl())) return;
+                locator.request(new DeviceLocator.Result() {
+                    @Override
+                    public void complete(Location location, String error) {
+                        JSONObject response = new JSONObject();
+                        try {
+                            if (location == null) {
+                                response.put("error", error);
+                            } else {
+                                response.put("latitude", location.getLatitude());
+                                response.put("longitude", location.getLongitude());
+                            }
+                        } catch (JSONException ignored) {
+                            port.postMessage(new WebMessage("{\"error\":\"unavailable\"}"));
+                            return;
+                        }
+                        port.postMessage(new WebMessage(response.toString()));
+                    }
+                });
+            }
+        });
+        view.postWebMessage(new WebMessage("weather-app-location", new WebMessagePort[] { ports[1] }),
+            Uri.parse(APP_ORIGIN));
     }
 
     @SuppressWarnings("deprecation")
     private WebResourceResponse resolveDevicePlace(Uri uri) {
         JSONObject place = new JSONObject();
-        if (hasLocationPermission() && Geocoder.isPresent()) {
+        if (locator.hasPermission() && Geocoder.isPresent()) {
             try {
                 double latitude = Double.parseDouble(uri.getQueryParameter("latitude"));
                 double longitude = Double.parseDouble(uri.getQueryParameter("longitude"));
@@ -127,26 +152,16 @@ public final class MainActivity extends Activity {
             new ByteArrayInputStream(place.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
-    private boolean hasLocationPermission() {
-        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void finishLocationRequest(boolean allowed) {
-        GeolocationPermissions.Callback callback = locationCallback;
-        locationCallback = null;
-        if (callback != null) callback.invoke(APP_ORIGIN, allowed, false);
-    }
-
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
-        if (request == LOCATION_REQUEST) finishLocationRequest(hasLocationPermission());
+        if (request == DeviceLocator.REQUEST_CODE) locator.onPermissionResult();
     }
 
     @Override
     protected void onDestroy() {
-        finishLocationRequest(false);
+        locator.cancel();
+        if (locationChannel != null) locationChannel.close();
         setContentView(new android.widget.FrameLayout(this));
         web.destroy();
         super.onDestroy();

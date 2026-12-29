@@ -44,7 +44,7 @@ GitHub Actions her yeni çalışmaya `2 + GITHUB_RUN_NUMBER` değeriyle artan bi
 
 ## Veri ve doğrulama
 
-- Uygulama ilk açılışta telefon konumunu dener. Konum ikonundan **+** ile şehir, ilçe veya ondalık enlem ve boylam eklenebilir. Ok ikonuyla kayıtlı konumlar arasında geçilir.
+- Uygulama ilk açılışta telefon konumunu dener. Konum ikonundan **+** ile şehir, ilçe veya ondalık enlem ve boylam eklenebilir. Aynı menüden kayıtlı konum seçilir veya çöp kutusu ikonuyla silinir. Android sürümü koordinatları telefonun konum servisinden alır.
 - Veriler Open-Meteo Forecast ve Geocoding API’lerinden alınır. Tahmin seçilen konumun yerel saatini kullanır. İlk kart güncel koşulları ve yaklaşan saatlik aralığın yağış tahminini birlikte gösterir. Eksik ölçümler **—** ile gösterilir. Canlı modda yağış olasılığı ile miktarı doğrudan sağlayıcıdan ayrı alanlar olarak gelir. [Open-Meteo API belgeleri](https://open-meteo.com/en/docs)
 - Güneş doğuşu ve batışı Open-Meteo’dan gelir. Ay evresi ile ay doğuşu ve batışı seçilen konum için cihazda Astronomy Engine ile hesaplanır. O yerel günde olay yoksa **—** görünür. [Astronomy Engine](https://github.com/cosinekitty/astronomy)
 - Son başarılı tahmin cihazda saklanır. Uygulama açılışta yenilenir. **Yenile** düğmesi elle yeni tahmin ister.

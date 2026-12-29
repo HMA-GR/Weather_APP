@@ -2,8 +2,8 @@
 
 const glyphs = {
   pin: '<path d="M19 9c0 4-7 9-7 9s-7-5-7-9a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9" r="2.3"/><path d="M6 16c-2 .5-3 1.6-3 2.5C3 20 7 21 12 21s9-1 9-2.5c0-.9-1-2-3-2.5"/>',
+  trash: '<path d="M4 7h16m-10 0V4h4v3m-8 0 1 13h10l1-13M10 10v6m4-6v6"/>',
   refresh: '<path d="M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/>',
-  switchPlaces: '<path d="M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   binoculars: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="m2.3 14.4 3.4-7.6a2.2 2.2 0 0 1 4.3.9V16m11.7-1.6-3.4-7.6a2.2 2.2 0 0 0-4.3.9V16m-4-5h4m-4 4h4"/>',
   sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--panel)"/><circle cx="15" cy="17" r="2.5" fill="var(--panel)"/>',
@@ -122,11 +122,7 @@ function renderForecast() {
     <section class="forecast-panel visibility-panel" id="visibility" aria-label="Görüş mesafesi" hidden>
       <div class="visibility-label">${glyph('binoculars')}<p id="visibility-time"></p></div>
       <strong id="visibility-value"></strong>
-    </section>
-    <details class="details">
-      <summary>Hava kodu ayrıntısı</summary>
-      <p id="raw-code"></p>
-    </details>`;
+    </section>`;
   updateHour();
   revealHour(false);
 }
@@ -228,7 +224,6 @@ function updateHour() {
   document.querySelector('#visibility-time').textContent = `${dateLabel(row)} · ${hourLabel(row)}`;
   document.querySelector('#visibility-value').textContent = row.visibility === null ? '' :
     row.visibility < 1000 ? `${formatWhole.format(row.visibility)} m` : `${formatWhole.format(row.visibility / 1000)} km`;
-  document.querySelector('#raw-code').textContent = `Open-Meteo weather_code ${row.weather_code ?? '—'} · ${weather[row.weather_code]?.[1] ?? 'Veri yok'}`;
   forecast.querySelectorAll('[data-hour]').forEach(button => {
     button.setAttribute('aria-pressed', String(Number(button.dataset.hour) === selectedHour));
   });
@@ -399,9 +394,10 @@ function startLive() {
   const places = new Map();
   const placeKey = LiveWeather.placeKey;
   const defaultKey = placeKey(LiveWeather.initialPlace);
-  places.set(defaultKey, LiveWeather.initialPlace);
   for (const place of settings?.places ?? []) places.set(placeKey(place), place);
-  if (!settings && previous && !previous.place.device) places.set(placeKey(previous.place), previous.place);
+  if (!settings && previous && !previous.place.device && placeKey(previous.place) !== defaultKey) {
+    places.set(placeKey(previous.place), previous.place);
+  }
   let activeKey = settings?.activeKey ?? 'device';
   let displayed = null;
   let forecastRequest = 0;
@@ -474,9 +470,14 @@ function startLive() {
     try {
       const place = await LiveWeather.locate();
       if (request === forecastRequest) refreshForecast(place);
-    } catch {
+    } catch (error) {
       if (request !== forecastRequest) return;
-      const note = 'Telefon konumu alınamadı · ';
+      const messages = {
+        permission: 'Konum izni verilmedi',
+        disabled: 'Telefonda konum kapalı',
+        unavailable: 'Telefon konumu henüz bulunamadı',
+      };
+      const note = `${messages[error.message] ?? messages.unavailable} · `;
       if (displayed && !displayed.place.device) {
         refreshForecast(displayed.place, note, activeKey);
       } else if (displayed?.place.device) {
@@ -501,18 +502,45 @@ function startLive() {
     return button;
   }
 
-  function openPicker(switching) {
-    document.querySelector('#location-title').textContent = switching ? 'Konum değiştir' : 'Konumlar';
+  function showSavedPlaces() {
+    savedList.replaceChildren(placeButton('Cihaz konumu', 'device', useDevice));
+    for (const [key, place] of places) {
+      const label = [...new Set([place.name, place.admin1, place.country].filter(Boolean))].join(' · ');
+      const row = document.createElement('div');
+      row.className = 'saved-location-row';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove-location';
+      remove.setAttribute('aria-label', `${place.name} konumunu sil`);
+      remove.innerHTML = glyph('trash');
+      remove.addEventListener('click', () => {
+        places.delete(key);
+        LiveWeather.forgetPlace(place);
+        if (activeKey === key) {
+          const replacement = places.values().next().value;
+          if (replacement) refreshForecast(replacement);
+          else {
+            activeKey = 'device';
+            saveSelection();
+            showPlace(LiveWeather.initialPlace, LiveWeather.readCache(LiveWeather.initialPlace));
+            useDevice();
+          }
+        } else saveSelection();
+        showSavedPlaces();
+        savedList.firstElementChild?.focus();
+      });
+      row.append(placeButton(label, key, () => refreshForecast(place)), remove);
+      savedList.append(row);
+    }
+  }
+
+  function openPicker() {
     search.hidden = true;
     search.reset();
     add.setAttribute('aria-expanded', 'false');
     searchStatus.textContent = '';
     results.replaceChildren();
-    savedList.replaceChildren(placeButton('Cihaz konumu', 'device', useDevice));
-    for (const [key, place] of places) {
-      const label = [...new Set([place.name, place.admin1, place.country].filter(Boolean))].join(' · ');
-      savedList.append(placeButton(label, key, () => refreshForecast(place)));
-    }
+    showSavedPlaces();
     picker.showModal();
   }
 
@@ -520,8 +548,7 @@ function startLive() {
     if (activeKey === 'device') useDevice();
     else refreshForecast(livePlace);
   });
-  document.querySelector('#open-location').addEventListener('click', () => openPicker(false));
-  document.querySelector('#switch-location').addEventListener('click', () => openPicker(true));
+  document.querySelector('#open-location').addEventListener('click', openPicker);
   add.addEventListener('click', () => {
     search.hidden = !search.hidden;
     add.setAttribute('aria-expanded', String(!search.hidden));
@@ -560,7 +587,8 @@ function startLive() {
   });
   picker.addEventListener('close', () => searchRequest?.abort());
 
-  const startingPlace = places.get(activeKey) ?? previous?.place ?? LiveWeather.initialPlace;
+  const startingPlace = places.get(activeKey) ??
+    (activeKey === 'device' ? previous?.place : null) ?? LiveWeather.initialPlace;
   const startingCache = LiveWeather.readCache(startingPlace) ??
     (previous && placeKey(previous.place) === placeKey(startingPlace) ? previous : null);
   showPlace(startingPlace, startingCache);

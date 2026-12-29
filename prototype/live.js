@@ -127,30 +127,86 @@ const LiveWeather = (() => {
   function readLocations() { return readStorage('weather-app-locations-v1'); }
   function saveLocations(value) { writeStorage('weather-app-locations-v1', value); }
 
-  function locate() {
+  function forgetPlace(place) {
+    try {
+      localStorage.removeItem(`${cacheKey}:${placeKey(place)}`);
+      const last = readCache();
+      if (last && placeKey(last.place) === placeKey(place)) localStorage.removeItem(cacheKey);
+    } catch { /* Storage may be disabled. */ }
+  }
+
+  const nativeLocation = navigator.userAgent.includes('WeatherAPP/Android');
+  const nativePort = nativeLocation ? new Promise(resolve => {
+    function receivePort(event) {
+      if (event.data !== 'weather-app-location' || !event.ports[0]) return;
+      window.removeEventListener('message', receivePort);
+      resolve(event.ports[0]);
+    }
+    window.addEventListener('message', receivePort);
+  }) : null;
+  let nativeRequest;
+
+  function nativeFix() {
+    if (nativeRequest) return nativeRequest;
+    nativeRequest = new Promise((resolve, reject) => {
+      let expired = false;
+      const handshake = setTimeout(() => {
+        expired = true;
+        reject(new Error('unavailable'));
+      }, 8000);
+      nativePort.then(port => {
+        if (expired) return;
+        clearTimeout(handshake);
+        port.onmessage = event => {
+          port.onmessage = null;
+          try {
+            const result = JSON.parse(event.data);
+            if (!Number.isFinite(result.latitude) || !Number.isFinite(result.longitude)) {
+              reject(new Error(result.error || 'unavailable'));
+            } else {
+              resolve(result);
+            }
+          } catch {
+            reject(new Error('unavailable'));
+          }
+        };
+        port.postMessage('locate');
+      });
+    }).finally(() => { nativeRequest = null; });
+    return nativeRequest;
+  }
+
+  function browserFix() {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
-        reject(new Error('Konum özelliği kullanılamıyor'));
+        reject(new Error('unavailable'));
         return;
       }
-      navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-        const place = {
-          device: true, name: 'Cihaz konumu',
-          latitude: Number(coords.latitude.toFixed(4)), longitude: Number(coords.longitude.toFixed(4)),
-        };
-        if (location.origin === 'https://appassets.androidplatform.net') {
-          try {
-            const query = new URLSearchParams({ latitude: place.latitude, longitude: place.longitude });
-            const local = await fetchJson(`/device-place?${query}`, undefined, 2200);
-            if (typeof local.name === 'string' && local.name.trim()) {
-              place.name = local.name;
-              place.country = typeof local.country === 'string' ? local.country : '';
-            }
-          } catch { /* Reverse lookup is optional when the coordinates are already available. */ }
-        }
-        resolve(place);
-      }, reject, { enableHighAccuracy: false, maximumAge: 60000, timeout: 9000 });
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => resolve(coords),
+        error => reject(new Error(error.code === 1 ? 'permission' : 'unavailable')),
+        { enableHighAccuracy: false, maximumAge: 60000, timeout: 9000 },
+      );
     });
+  }
+
+  async function locate() {
+    const coords = await (nativeLocation ? nativeFix() : browserFix());
+    const place = {
+      device: true, name: 'Cihaz konumu',
+      latitude: Number(coords.latitude.toFixed(4)), longitude: Number(coords.longitude.toFixed(4)),
+    };
+    if (location.origin === 'https://appassets.androidplatform.net') {
+      try {
+        const query = new URLSearchParams({ latitude: place.latitude, longitude: place.longitude });
+        const local = await fetchJson(`/device-place?${query}`, undefined, 2200);
+        if (typeof local.name === 'string' && local.name.trim()) {
+          place.name = local.name;
+          place.country = typeof local.country === 'string' ? local.country : '';
+        }
+      } catch { /* Reverse lookup is optional when coordinates are already available. */ }
+    }
+    return place;
   }
 
   function coordinatePlace(query) {
@@ -175,5 +231,5 @@ const LiveWeather = (() => {
     return normaliseForecast(await fetchJson(forecastUrl(place)));
   }
 
-  return { initialPlace, load, search, readCache, saveCache, placeKey, readLocations, saveLocations, locate };
+  return { initialPlace, load, search, readCache, saveCache, placeKey, readLocations, saveLocations, forgetPlace, locate };
 })();
