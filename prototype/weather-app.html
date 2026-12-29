@@ -188,10 +188,9 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .forecast-panel { margin-top: 14px; padding: 13px 12px; }
 .sky-phase { display: flex; gap: 6px; align-items: center; padding-bottom: 7px; }
 .sky-phase .weather-icon { width: 46px; height: 46px; flex: none; }
-.sky-phase p, .sky-times dt, .daily-key, .visibility-panel p { color: var(--muted); font-size: 12px; }
+.sky-phase p, .sky-times dt, .visibility-panel p { color: var(--muted); font-size: 12px; }
 .sky-phase p { margin-left: auto; text-align: right; }
 .sky-phase strong { font-size: 15px; }
-.daily-key { text-align: right; margin-bottom: 8px; }
 .sky-times {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -204,20 +203,20 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .sky-times dt .glyph { width: 13px; height: 13px; }
 .sky-times dd { margin: 3px 0 0 17px; font-size: 15px; font-weight: 680; font-variant-numeric: tabular-nums; }
 .daily-list { list-style: none; padding: 0; margin: 0; }
-.daily-list li {
+.daily-head, .daily-list li {
   display: grid;
-  grid-template-columns: minmax(65px, .85fr) minmax(0, 1.45fr) auto;
+  grid-template-columns: minmax(50px, 1.3fr) minmax(30px, .65fr) minmax(30px, .7fr) minmax(36px, .7fr) minmax(50px, 1fr);
   align-items: center;
-  gap: 5px;
-  min-height: 43px;
-  border-top: 1px solid var(--border);
+  gap: 3px;
   font-size: 12px;
 }
-.daily-list time { font-weight: 700; }
-.daily-condition, .daily-range { display: flex; align-items: center; gap: 4px; }
-.daily-condition img { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 1px 2px #132a4a38); }
-.daily-condition span { overflow-wrap: anywhere; line-height: 1.1; }
-.daily-range { gap: 7px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.daily-head { color: var(--muted); text-align: center; padding-bottom: 7px; }
+.daily-list li { min-height: 43px; border-top: 1px solid var(--border); }
+.daily-list time { font-weight: 700; overflow-wrap: anywhere; }
+.daily-rain { text-align: center; font-variant-numeric: tabular-nums; }
+.daily-phase { display: grid; justify-items: center; color: var(--muted); }
+.daily-phase img { width: 35px; height: 35px; max-width: 100%; filter: drop-shadow(0 1px 2px #132a4a38); }
+.daily-range { display: flex; justify-content: flex-end; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .daily-range span { color: var(--muted); }
 .visibility-panel { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .visibility-panel p { margin-top: 3px; }
@@ -531,7 +530,9 @@ function demoDays(code) {
   const condition = conditions[code];
   return [0, 2, -1, 1, 3].map((change, index) => ({
     date: demoDate(index + 1),
-    weather_code: condition.raw[(index + 1) % condition.raw.length],
+    precipitation_probability: Math.min(100, Math.max(0, condition.probability + [0, -18, 8, -10, 5][index])),
+    night_code: condition.raw[(index + 2) % condition.raw.length],
+    day_code: condition.raw[(index + 1) % condition.raw.length],
     temperature_2m_min: condition.temp + change - 6,
     temperature_2m_max: condition.temp + change + 2,
   }));
@@ -713,16 +714,29 @@ function renderSky() {
   </section>`;
 }
 
+function dailyPhase(code, isDay) {
+  const phase = isDay ? 'Gündüz' : 'Gece';
+  const condition = weather[code];
+  const label = `${phase}: ${condition ? conditions[condition[0]].title : 'Veri yok'}`;
+  return `<span class="daily-phase" role="img" aria-label="${label}" title="${label}">
+    ${condition ? icon(condition[0], isDay, false) : '—'}
+  </span>`;
+}
+
 function renderDaily() {
   return `<section class="forecast-panel" id="daily-forecast" aria-label="Günlük tahmin">
-    <p class="daily-key">En düşük / En yüksek</p>
+    <div class="daily-head" aria-hidden="true"><span></span><span>Yağış</span><span>Gece</span><span>Gündüz</span><span></span></div>
     <ul class="daily-list">${(liveMode ? liveForecast.days : demoDays(scenarioCode)).map(row => {
-      const code = surfaceCode(row);
       const date = new Date(row.date + 'T00:00:00Z');
+      const probability = percent(row.precipitation_probability);
+      const low = degrees(row.temperature_2m_min);
+      const high = degrees(row.temperature_2m_max);
       return `<li>
         <time datetime="${row.date}">${formatDay.format(date)}</time>
-        <div class="daily-condition">${icon(code, true, false)}<span>${conditionTitle(row)}</span></div>
-        <div class="daily-range"><span>${degrees(row.temperature_2m_min)}</span><strong>${degrees(row.temperature_2m_max)}</strong></div>
+        <span class="daily-rain" role="img" aria-label="Yağış ihtimali ${probability}">${probability}</span>
+        ${dailyPhase(row.night_code, false)}
+        ${dailyPhase(row.day_code, true)}
+        <div class="daily-range" role="img" aria-label="Minimum ${low}, maksimum ${high}"><span>${low}</span><strong>${high}</strong></div>
       </li>`;
     }).join('')}</ul>
   </section>`;

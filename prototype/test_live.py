@@ -19,18 +19,23 @@ def forecast_fixture(zone, latitude, longitude):
     probability[next_hour + 1] = None
     amounts = [3.26] * hours
     amounts[next_hour + 1] = None
+    conditions = [61] * hours
+    conditions[31:42] = [2] * 11
+    conditions[42:48] = [0] * 6
+    conditions[48:55] = [3] * 7
+    conditions[55:66] = [None] * 11
     return {
         "latitude": latitude, "longitude": longitude, "timezone": zone,
         "current": {"time": int(local_now.timestamp()), "temperature_2m": 19.2,
                     "weather_code": 61, "is_day": 1, "wind_speed_10m": 14.5, "wind_direction_10m": 225},
         "hourly": {
             "time": times, "temperature_2m": [18] * hours, "precipitation_probability": probability,
-            "precipitation": amounts, "weather_code": [61] * hours,
+            "precipitation": amounts, "weather_code": conditions,
             "is_day": [int(7 <= i % 24 < 18) for i in range(hours)], "visibility": [12500] * hours,
             "wind_speed_10m": [11] * hours, "wind_direction_10m": [90] * hours,
         },
         "daily": {
-            "time": times[::24], "weather_code": [2, 3, 61, 1, 0, 80, 3],
+            "time": times[::24], "precipitation_probability_max": [35, 63.6, None, 0, 75, 33, 8],
             "temperature_2m_min": [7, 6.6, 8, 5, 6, 4, 7],
             "temperature_2m_max": [20, 18.4, 19, 16, 17, 16, 19],
             "sunrise": times[7::24], "sunset": times[18::24],
@@ -71,6 +76,7 @@ def main():
                 return
             assert query["timeformat"] == ["unixtime"]
             assert "wind_speed_10m" in query["hourly"][0]
+            assert "precipitation_probability_max" in query["daily"][0]
             zone = "Europe/Berlin" if latitude == 52.52 else "Europe/Istanbul"
             route.fulfill(json=forecast_fixture(zone, latitude, longitude),
                           headers={"Access-Control-Allow-Origin": "*"})
@@ -100,7 +106,19 @@ def main():
         expect(page.get_by_text("Görüş mesafesi", exact=True)).to_have_count(0)
         expect(page.get_by_text("Saatlik görünüm", exact=True)).to_have_count(0)
         expect(page.get_by_text("Yerel saat", exact=True)).to_have_count(0)
-        expect(page.locator(".daily-list .daily-range").first).to_have_text("7°18°")
+        first_day = page.locator(".daily-list li").first
+        expect(first_day.locator(".daily-rain")).to_have_text("%64")
+        expect(first_day.locator(".daily-phase").nth(0)).to_have_attribute("aria-label", "Gece: Kapalı")
+        expect(first_day.locator(".daily-phase").nth(1)).to_have_attribute("aria-label", "Gündüz: Parçalı bulutlu")
+        expect(first_day.locator(".daily-range")).to_have_text("7°18°")
+        assert first_day.evaluate("""row => Array.from(row.children).slice(1).map(el => el.className)""") == [
+            "daily-rain", "daily-phase", "daily-phase", "daily-range"
+        ]
+        expect(page.locator(".daily-list .daily-rain").nth(1)).to_have_text("—")
+        expect(page.locator(".daily-list li").nth(1).locator(".daily-phase").nth(1)).to_have_attribute(
+            "aria-label", "Gündüz: Veri yok"
+        )
+        expect(page.get_by_text("En düşük / En yüksek", exact=True)).to_have_count(0)
         expect(page.locator("#sky-today .sky-times time").nth(2)).to_have_text("07:00")
         moon = page.locator("#sky-today .sky-phase img")
         assert moon.evaluate("img => img.decode().then(() => img.naturalWidth)") > 0

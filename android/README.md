@@ -46,6 +46,7 @@ GitHub Actions her yeni çalışmaya `2 + GITHUB_RUN_NUMBER` değeriyle artan bi
 
 - Uygulama ilk açılışta telefon konumunu dener. Konum ikonundan **+** ile şehir, ilçe veya ondalık enlem ve boylam eklenebilir. Aynı menüden kayıtlı konum seçilir veya çöp kutusu ikonuyla silinir. Android sürümü koordinatları telefonun konum servisinden alır.
 - Veriler Open-Meteo Forecast ve Geocoding API’lerinden alınır. Tahmin seçilen konumun yerel saatini kullanır. İlk kart güncel koşulları ve yaklaşan saatlik aralığın yağış tahminini birlikte gösterir. Eksik ölçümler **—** ile gösterilir. Canlı modda yağış olasılığı ile miktarı doğrudan sağlayıcıdan ayrı alanlar olarak gelir. [Open-Meteo API belgeleri](https://open-meteo.com/en/docs)
+- Günlük yağış yüzdesi Open-Meteo’nun `precipitation_probability_max` alanıdır. Gündüz ve o günü izleyen gece için en sık görülen saatlik hava kodu ayrı seçilir. Gece aralığı, gün batışından ertesi sabahın gün doğumuna uzanır.
 - Güneş doğuşu ve batışı Open-Meteo’dan gelir. Ay evresi ile ay doğuşu ve batışı seçilen konum için cihazda Astronomy Engine ile hesaplanır. O yerel günde olay yoksa **—** görünür. [Astronomy Engine](https://github.com/cosinekitty/astronomy)
 - Son başarılı tahmin cihazda saklanır. Uygulama açılışta yenilenir. **Yenile** düğmesi elle yeni tahmin ister.
 - APK derlendikten sonra `python3 prototype/test_live.py` komutu Playwright ile paketlenen arayüzü Open-Meteo biçimindeki örnek yanıtlar ve bağlantı kesintisiyle test eder. `prototype/test_prototype.py` çevrimdışı tasarım prototipini ayrıca denetler.

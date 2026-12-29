@@ -127,7 +127,9 @@ function demoDays(code) {
   const condition = conditions[code];
   return [0, 2, -1, 1, 3].map((change, index) => ({
     date: demoDate(index + 1),
-    weather_code: condition.raw[(index + 1) % condition.raw.length],
+    precipitation_probability: Math.min(100, Math.max(0, condition.probability + [0, -18, 8, -10, 5][index])),
+    night_code: condition.raw[(index + 2) % condition.raw.length],
+    day_code: condition.raw[(index + 1) % condition.raw.length],
     temperature_2m_min: condition.temp + change - 6,
     temperature_2m_max: condition.temp + change + 2,
   }));

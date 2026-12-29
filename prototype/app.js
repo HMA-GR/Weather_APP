@@ -145,16 +145,29 @@ function renderSky() {
   </section>`;
 }
 
+function dailyPhase(code, isDay) {
+  const phase = isDay ? 'Gündüz' : 'Gece';
+  const condition = weather[code];
+  const label = `${phase}: ${condition ? conditions[condition[0]].title : 'Veri yok'}`;
+  return `<span class="daily-phase" role="img" aria-label="${label}" title="${label}">
+    ${condition ? icon(condition[0], isDay, false) : '—'}
+  </span>`;
+}
+
 function renderDaily() {
   return `<section class="forecast-panel" id="daily-forecast" aria-label="Günlük tahmin">
-    <p class="daily-key">En düşük / En yüksek</p>
+    <div class="daily-head" aria-hidden="true"><span></span><span>Yağış</span><span>Gece</span><span>Gündüz</span><span></span></div>
     <ul class="daily-list">${(liveMode ? liveForecast.days : demoDays(scenarioCode)).map(row => {
-      const code = surfaceCode(row);
       const date = new Date(row.date + 'T00:00:00Z');
+      const probability = percent(row.precipitation_probability);
+      const low = degrees(row.temperature_2m_min);
+      const high = degrees(row.temperature_2m_max);
       return `<li>
         <time datetime="${row.date}">${formatDay.format(date)}</time>
-        <div class="daily-condition">${icon(code, true, false)}<span>${conditionTitle(row)}</span></div>
-        <div class="daily-range"><span>${degrees(row.temperature_2m_min)}</span><strong>${degrees(row.temperature_2m_max)}</strong></div>
+        <span class="daily-rain" role="img" aria-label="Yağış ihtimali ${probability}">${probability}</span>
+        ${dailyPhase(row.night_code, false)}
+        ${dailyPhase(row.day_code, true)}
+        <div class="daily-range" role="img" aria-label="Minimum ${low}, maksimum ${high}"><span>${low}</span><strong>${high}</strong></div>
       </li>`;
     }).join('')}</ul>
   </section>`;

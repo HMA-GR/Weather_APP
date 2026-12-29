@@ -7,7 +7,9 @@ const LiveWeather = (() => {
     'temperature_2m', 'precipitation_probability', 'precipitation', 'weather_code', 'is_day',
     'visibility', 'wind_speed_10m', 'wind_direction_10m',
   ];
-  const dailyFields = ['weather_code', 'temperature_2m_min', 'temperature_2m_max', 'sunrise', 'sunset'];
+  const dailyFields = [
+    'precipitation_probability_max', 'temperature_2m_min', 'temperature_2m_max', 'sunrise', 'sunset',
+  ];
   const currentFields = ['temperature_2m', 'weather_code', 'is_day', 'wind_speed_10m', 'wind_direction_10m'];
   const lunarPhases = [
     ['Yeni ay', 'new'], ['Büyüyen hilal', 'waxing-crescent'], ['İlk dördün', 'first-quarter'],
@@ -39,6 +41,26 @@ const LiveWeather = (() => {
     }
   }
 
+  function prevailingWeather(hourly, start, end, isDay) {
+    const counts = new Map();
+    hourly.time.forEach((stamp, index) => {
+      const code = hourly.weather_code?.[index];
+      if (stamp >= start && stamp < end && hourly.is_day?.[index] === isDay &&
+          Number.isFinite(code) && weather[code]) {
+        counts.set(code, (counts.get(code) ?? 0) + 1);
+      }
+    });
+    let code = null;
+    let most = 0;
+    for (const [candidate, count] of counts) {
+      if (count > most) {
+        code = candidate;
+        most = count;
+      }
+    }
+    return code;
+  }
+
   function normaliseForecast(data) {
     const { current, hourly, daily, timezone } = data;
     const time = new Intl.DateTimeFormat('sv-SE', {
@@ -68,8 +90,17 @@ const LiveWeather = (() => {
     if (todayIndex < 0) throw new Error('Günlük tahmin verisi eksik');
     const days = daily.time.slice(todayIndex + 1, todayIndex + 6).map((stamp, offset) => {
       const index = todayIndex + 1 + offset;
+      const nextDay = daily.time[index + 1] ?? stamp + 86400;
+      const sunset = number(daily, 'sunset', index);
+      const nextSunrise = number(daily, 'sunrise', index + 1);
+      // The night after this day's sunset extends to sunrise the following morning.
+      const nightStart = sunset !== null && sunset >= stamp && sunset < nextDay ? sunset : stamp;
+      const nightEnd = nightStart !== stamp && nextSunrise !== null && nextSunrise > nightStart ? nextSunrise : nextDay;
       return {
-        date: localTime(stamp).slice(0, 10), weather_code: number(daily, 'weather_code', index),
+        date: localTime(stamp).slice(0, 10),
+        precipitation_probability: number(daily, 'precipitation_probability_max', index),
+        night_code: prevailingWeather(hourly, nightStart, nightEnd, 0),
+        day_code: prevailingWeather(hourly, stamp, nextDay, 1),
         temperature_2m_min: number(daily, 'temperature_2m_min', index),
         temperature_2m_max: number(daily, 'temperature_2m_max', index),
       };
