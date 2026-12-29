@@ -25,7 +25,7 @@ export WEATHER_STORE_PASSWORD
 unset WEATHER_STORE_PASSWORD
 ~~~
 
-APK `android/build/Weather-APP.apk` yolunda çıkar. Derleme paketin imzasını doğrular. Ayrı bir anahtar parolası varsa `WEATHER_KEY_PASSWORD` ile verilebilir. Mevcut kuruluma güncelleme yüklemek için aynı imzalama anahtarı kullanılmalı ve `AndroidManifest.xml` içindeki `versionCode` artırılmalı. Anahtar dosyasını ve parolasını depodan ayrı ve güvenli bir yerde yedekle. GitHub sürümü imzalanmış APK’yı ve ilgili kaynak kodu içerir.
+APK `android/build/Weather-APP.apk` yolunda çıkar. Derleme paketin imzasını doğrular. Ayrı bir anahtar parolası varsa `WEATHER_KEY_PASSWORD` ile verilebilir. Mevcut kuruluma güncelleme yüklemek için aynı imzalama anahtarı kullanılmalı ve `AndroidManifest.xml` içindeki `versionCode` artırılmalı. Anahtar dosyasını ve parolasını depodan ayrı ve güvenli bir yerde yedekle. GitHub sürümü ilgili kaynak kodunu ve depodaki imzalanmış APK bağlantısını içerir.
 
 ## Veri ve doğrulama
 
