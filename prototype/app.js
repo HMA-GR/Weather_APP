@@ -8,7 +8,6 @@ const glyphs = {
   binoculars: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="m2.3 14.4 3.4-7.6a2.2 2.2 0 0 1 4.3.9V16m11.7-1.6-3.4-7.6a2.2 2.2 0 0 0-4.3.9V16m-4-5h4m-4 4h4"/>',
   sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--panel)"/><circle cx="15" cy="17" r="2.5" fill="var(--panel)"/>',
   forecast: '<path d="M3 17l5-6 4 3 7-8M16 6h3v3"/><path d="M3 21h18"/>',
-  sparkles: '<path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8L10 3ZM18 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z"/>',
   widget: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18m-11 0v10"/>',
   day: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   night: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
@@ -21,7 +20,6 @@ function glyph(name) {
 
 const app = document.querySelector('#app');
 const forecast = document.querySelector('#forecast');
-const gallery = document.querySelector('#icons');
 const widget = document.querySelector('#widget');
 const dialog = document.querySelector('#scenarios');
 const scenarioOptions = document.querySelector('#scenario-options');
@@ -53,7 +51,6 @@ function windLabel({ wind_speed_10m: speed, wind_direction_10m: direction }) {
 
 let scenarioCode = 61;
 let scenarioDay = true;
-let galleryDay = true;
 let selectedHour = 0;
 let activeTab = 'forecast';
 const liveMode = typeof LiveWeather !== 'undefined';
@@ -156,7 +153,6 @@ function dailyPhase(code, isDay) {
 
 function renderDaily() {
   return `<section class="forecast-panel" id="daily-forecast" aria-label="Günlük tahmin">
-    <div class="daily-head" aria-hidden="true"><span></span><span>Yağış</span><span>Gece</span><span>Gündüz</span><span></span></div>
     <ul class="daily-list">${(liveMode ? liveForecast.days : demoDays(scenarioCode)).map(row => {
       const date = new Date(row.date + 'T00:00:00Z');
       const probability = percent(row.precipitation_probability);
@@ -165,8 +161,8 @@ function renderDaily() {
       return `<li>
         <time datetime="${row.date}">${formatDay.format(date)}</time>
         <span class="daily-rain" role="img" aria-label="Yağış ihtimali ${probability}">${probability}</span>
-        ${dailyPhase(row.night_code, false)}
         ${dailyPhase(row.day_code, true)}
+        ${dailyPhase(row.night_code, false)}
         <div class="daily-range" role="img" aria-label="Minimum ${low}, maksimum ${high}"><span>${low}</span><strong>${high}</strong></div>
       </li>`;
     }).join('')}</ul>
@@ -253,36 +249,24 @@ function revealHour(smooth) {
   }
 }
 
-function renderGallery() {
-  gallery.innerHTML = `<h1 class="section-title">Hava ikonları</h1>
-    <p class="section-copy">Meteocons Filled animasyonlarını gündüz ve gece önizle.</p>
-    ${phasePicker('preview-phase', galleryDay)}
-    <div class="gallery">${Object.entries(conditions).map(([code, condition]) => `
-      <article class="gallery-card">
-        ${icon(code, galleryDay)}
-        <h3>${condition.title}</h3>
-      </article>`).join('')}</div>`;
-}
-
 function renderWidget() {
-  if (!hours.length) {
-    widget.innerHTML = '<h1 class="section-title">Widget görünümü</h1><p class="section-copy">Tahmin alındığında widget görünümü burada açılır.</p>';
-    return;
-  }
+  const canPin = liveMode && LiveWeather.isAndroid;
+  const pinButton = (size, label) => canPin ?
+    `<button class="scenario-trigger widget-pin" type="button" data-pin-widget="${size}">${label} ekle</button>` : '';
   const current = hours[0];
-  const code = surfaceCode(current);
-  widget.innerHTML = `<h1 class="section-title">Ana ekran widget’ı</h1>
-    <p class="section-copy">Android ana ekranı için iki boyutta, sabit ikonlu önizleme.</p>
+  const location = current && liveMode ? livePlace.name : 'İstanbul';
+  widget.innerHTML = `<h1 class="section-title">Ana ekran widget’ları</h1>
+    <p class="section-copy">${canPin ? 'Boyutu seçip Android ana ekranına ekle.' : 'Android ana ekranı için iki boyutta önizleme.'}</p>
     <div class="wallpaper">
-      <h2 class="widget-label">Küçük · 2 × 2</h2>
+      <div class="widget-heading"><h2 class="widget-label">Küçük · 2 × 2</h2>${pinButton('small', 'Küçük widget')}</div>
       <div class="widget-box widget-small">
-        <p class="widget-city">İstanbul</p>
-        <div class="widget-current"><strong>${degrees(current.temperature_2m)}</strong>${icon(code, current.is_day, false)}</div>
-        <p class="widget-condition">${conditionTitle(current)}</p>
+        <p class="widget-city"></p>
+        <div class="widget-current"><strong>${degrees(current?.temperature_2m)}</strong>${current ? icon(surfaceCode(current), current.is_day, false) : ''}</div>
+        <p class="widget-condition">${current ? conditionTitle(current) : 'Tahmin bekleniyor'}</p>
       </div>
-      <h2 class="widget-label">Geniş · 4 × 2</h2>
+      <div class="widget-heading"><h2 class="widget-label">Geniş · 4 × 2</h2>${pinButton('wide', 'Geniş widget')}</div>
       <div class="widget-box">
-        <p class="widget-city">İstanbul · Sonraki üç saat</p>
+        <p class="widget-city"></p>
         <div class="widget-hours">${hours.slice(1, 4).map(row => `<div class="widget-hour">
           <time datetime="${row.time}">${hourLabel(row)}</time>
           ${icon(surfaceCode(row), row.is_day, false)}
@@ -293,11 +277,9 @@ function renderWidget() {
         <p class="widget-key">% Yağış ihtimali · mm Yağış miktarı</p>
       </div>
     </div>`;
-  if (liveMode) {
-    const [small, wide] = widget.querySelectorAll('.widget-city');
-    small.textContent = livePlace.name;
-    wide.textContent = `${livePlace.name} · Sonraki üç saat`;
-  }
+  const [small, wide] = widget.querySelectorAll('.widget-city');
+  small.textContent = location;
+  wide.textContent = `${location} · Sonraki üç saat`;
 }
 
 function renderScenarios() {
@@ -319,13 +301,12 @@ function changeScenario() {
 
 function showTab(tab) {
   activeTab = tab;
-  [forecast, gallery, widget].forEach(panel => { panel.hidden = panel.id !== tab; });
+  [forecast, widget].forEach(panel => { panel.hidden = panel.id !== tab; });
   app.querySelectorAll('[data-tab]').forEach(button => {
     if (button.dataset.tab === tab) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
   if (tab === 'forecast') renderForecast();
-  if (tab === 'icons') renderGallery();
   if (tab === 'widget') renderWidget();
   window.scrollTo(0, 0);
 }
@@ -369,20 +350,12 @@ forecast.addEventListener('click', event => {
   updateHour();
   revealHour(true);
 });
-gallery.addEventListener('click', event => {
-  const phase = event.target.closest('[data-preview-phase]');
-  if (!phase) return;
-  galleryDay = phase.dataset.previewPhase === 'day';
-  gallery.querySelectorAll('[data-preview-phase]').forEach(button => {
-    button.setAttribute('aria-pressed', String(button === phase));
-  });
-  gallery.querySelectorAll('.gallery-card img').forEach((image, index) => {
-    image.outerHTML = icon(Object.keys(conditions)[index], galleryDay);
-  });
+widget.addEventListener('click', event => {
+  const button = event.target.closest('[data-pin-widget]');
+  if (liveMode && button) LiveWeather.pinWidget(button.dataset.pinWidget);
 });
 reducedMotion.addEventListener('change', () => {
   if (activeTab === 'forecast' && hours.length) updateHour();
-  if (activeTab === 'icons') renderGallery();
 });
 function startLive() {
   const status = document.querySelector('#live-status');
@@ -453,6 +426,7 @@ function startLive() {
   async function refreshForecast(place, note = '', selectionKey = placeKey(place)) {
     const request = ++forecastRequest;
     const key = placeKey(place);
+    LiveWeather.selectWidgetPlace(place);
     activeKey = selectionKey;
     saveSelection();
     const prior = LiveWeather.readCache(place) ??

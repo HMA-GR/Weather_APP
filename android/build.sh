@@ -13,6 +13,16 @@ tools="${WEATHER_BUILD_TOOLS:-$ANDROID_SDK_ROOT/build-tools/35.0.0}"
 output="${WEATHER_BUILD_DIR:-$PWD/android/build}"
 mkdir -p "$output"/{assets,classes,dex,generated}
 python3 prototype/build.py --live-output "$output/assets/index.html"
+node - "$output/assets/widget-weather.json" <<'JS'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('prototype/data.js', 'utf8');
+const mapping = vm.runInNewContext(source + `
+  JSON.stringify(Object.fromEntries(Object.entries(weather).map(([raw, [code]]) => [
+    raw, { title: conditions[code].title, icon: conditions[code].icon },
+  ])))`);
+fs.writeFileSync(process.argv[2], mapping);
+JS
 
 version_args=()
 if [[ -n "${WEATHER_VERSION_CODE:-}" || -n "${WEATHER_VERSION_NAME:-}" ]]; then

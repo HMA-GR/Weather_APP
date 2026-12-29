@@ -4,7 +4,7 @@ Android kabuğu yerel HTML, CSS, JavaScript ve ikonları APK içinde taşır. Te
 
 ## Gerekli araçlar
 
-- JDK 21, Python 3 ve `zip`
+- JDK 21, Node.js, Python 3 ve `zip`
 - Android SDK Platform 35 ve Android SDK Build Tools 35.0.0
 - APK imzalamak için bir PKCS12 veya JKS imzalama anahtarı
 
@@ -41,6 +41,13 @@ Depo ayarlarında **Settings → Secrets and variables → Actions** altında ik
 Bir güncelleme yayımlanacaksa test edilen commit’e `v1.0.2` gibi yeni bir sürüm etiketi gönderilir. İş akışı etiketin adını APK sürüm adı olarak kullanır. İmzayı 1.0.1 sertifikasıyla ve APK kimliğini beklenen sürümle karşılaştırdıktan sonra `Weather-APP.apk` dosyasını GitHub Release olarak yayımlar.
 
 GitHub Actions her yeni çalışmaya `2 + GITHUB_RUN_NUMBER` değeriyle artan bir `versionCode` verir. Bu hesaplama mevcut imzalı 1.0.1 sürümünün kodu olan `2` değerinin üzerinde başlar. Aynı çalıştırma yeniden denendiğinde kod korunur. Manifestte elle sürüm kodu değişikliği gerekmez.
+
+## Android ana ekran widget’ları
+
+- Küçük widget güncel sıcaklığı ve koşulu, geniş widget sonraki üç saatin sıcaklığını, yağış ihtimalini ve mm değerini gösterir.
+- **Widget** sekmesindeki ekleme düğmeleri Android başlatıcısının sabitleme iletişim kutusunu açar. Başlatıcı bu işlemi desteklemiyorsa ana ekrandaki sistem widget seçicisini kullan.
+- İki boyut da uygulamada seçili yeri kullanır. Uygulama başarılı tahmini widget’lara aktarır. Uygulama kapalıyken Android yaklaşık saatte bir arka plan güncellemesi isteyebilir. Zamanlamayı Android belirler, ağ hatasında son kayıt ekranda kalır.
+- Widget’ların sabit PNG ikonları Meteocons Filled SVG dosyalarından 96 piksel olarak rasterleştirilmiştir. Kaynak SVG ve lisans `prototype/icons` altındadır. Android hava kodu eşlemesi derleme sırasında ortak `prototype/data.js` dosyasından üretilir.
 
 ## Veri ve doğrulama
 

@@ -135,7 +135,7 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .hour .weather-icon { width: 37px; height: 34px; }
 .hour strong { font-size: 14px; }
 .hour small { font-size: 10px; color: var(--muted); }
-.chart-card, .gallery-card, .forecast-panel {
+.chart-card, .forecast-panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 19px;
@@ -171,14 +171,13 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .sky-times dt .glyph { width: 13px; height: 13px; }
 .sky-times dd { margin: 3px 0 0 17px; font-size: 15px; font-weight: 680; font-variant-numeric: tabular-nums; }
 .daily-list { list-style: none; padding: 0; margin: 0; }
-.daily-head, .daily-list li {
+.daily-list li {
   display: grid;
   grid-template-columns: minmax(50px, 1.3fr) minmax(30px, .65fr) minmax(30px, .7fr) minmax(36px, .7fr) minmax(50px, 1fr);
   align-items: center;
   gap: 3px;
   font-size: 12px;
 }
-.daily-head { color: var(--muted); text-align: center; padding-bottom: 7px; }
 .daily-list li { min-height: 43px; border-top: 1px solid var(--border); }
 .daily-list time { font-weight: 700; overflow-wrap: anywhere; }
 .daily-rain { text-align: center; font-variant-numeric: tabular-nums; }
@@ -194,7 +193,7 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
   bottom: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   padding: 5px 10px max(6px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--panel);
@@ -230,10 +229,6 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
   border-color: var(--accent);
   color: var(--accent);
 }
-.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.gallery-card { padding: 10px; text-align: center; align-content: start; }
-.gallery-card h3 { font-size: 13px; }
-.gallery-card .weather-icon { width: 77px; height: 72px; margin-inline: auto; }
 .wallpaper {
   border: 1px solid var(--border);
   border-radius: 28px;
@@ -243,6 +238,8 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
     linear-gradient(130deg, var(--hero), var(--bg));
   padding: 16px;
 }
+.widget-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.widget-pin { padding-inline: 10px; }
 .widget-label { margin: 0 0 7px 2px; font-size: 12px; font-weight: 680; color: var(--muted); }
 .widget-box { background: var(--panel); border-radius: 23px; padding: 12px; border: 1px solid var(--border); box-shadow: 0 5px 15px #160b2112; }
 .widget-small { width: min(164px, 100%); margin-bottom: 23px; }

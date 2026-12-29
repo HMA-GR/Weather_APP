@@ -153,6 +153,10 @@ const LiveWeather = (() => {
   function saveCache(value) {
     writeStorage(cacheKey, value);
     writeStorage(`${cacheKey}:${placeKey(value.place)}`, value);
+    sendWidgetMessage({
+      action: 'widget-forecast', place: value.place, savedAt: value.savedAt, timezone: value.forecast.timezone,
+      hours: value.forecast.hours.slice(0, 4).map(row => ({ ...row, time: row.time.slice(11, 16) })),
+    });
   }
 
   function readLocations() { return readStorage('weather-app-locations-v1'); }
@@ -176,6 +180,13 @@ const LiveWeather = (() => {
     window.addEventListener('message', receivePort);
   }) : null;
   let nativeRequest;
+
+  function sendWidgetMessage(message) {
+    nativePort?.then(port => port.postMessage(typeof message === 'string' ? message : JSON.stringify(message)));
+  }
+
+  function selectWidgetPlace(place) { sendWidgetMessage({ action: 'widget-place', place }); }
+  function pinWidget(size) { sendWidgetMessage(size === 'wide' ? 'pin-wide-widget' : 'pin-small-widget'); }
 
   function nativeFix() {
     if (nativeRequest) return nativeRequest;
@@ -262,5 +273,5 @@ const LiveWeather = (() => {
     return normaliseForecast(await fetchJson(forecastUrl(place)));
   }
 
-  return { initialPlace, load, search, readCache, saveCache, placeKey, readLocations, saveLocations, forgetPlace, locate };
+  return { initialPlace, load, search, readCache, saveCache, placeKey, readLocations, saveLocations, forgetPlace, locate, isAndroid: nativeLocation, selectWidgetPlace, pinWidget };
 })();

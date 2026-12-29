@@ -98,7 +98,16 @@ public final class MainActivity extends Activity {
         locationChannel.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
             @Override
             public void onMessage(WebMessagePort port, WebMessage message) {
-                if (!"locate".equals(message.getData()) || !APP_URL.equals(view.getUrl())) return;
+                if (!APP_URL.equals(view.getUrl())) return;
+                String request = message.getData();
+                if ("pin-small-widget".equals(request) || "pin-wide-widget".equals(request)) {
+                    WeatherWidgets.pin(MainActivity.this, "pin-wide-widget".equals(request));
+                    return;
+                }
+                if (!"locate".equals(request)) {
+                    if (request != null && request.startsWith("{")) WeatherWidgets.accept(MainActivity.this, request);
+                    return;
+                }
                 locator.request(new DeviceLocator.Result() {
                     @Override
                     public void complete(Location location, String error) {

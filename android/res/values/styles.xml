@@ -1,5 +1,10 @@
 <resources>
     <string name="app_name">Weather APP</string>
+    <string name="widget_small_name">Weather APP · Küçük</string>
+    <string name="widget_wide_name">Weather APP · Geniş</string>
+    <string name="widget_small_description">Güncel sıcaklık ve hava durumu</string>
+    <string name="widget_wide_description">Üç saatlik sıcaklık, yağış ihtimali ve miktarı</string>
+    <string name="widget_pin_fallback">Ana ekrana basılı tut, Widget’lar listesinden Weather APP’i ekle.</string>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#E8EFF7</item>
         <item name="android:statusBarColor">#E8EFF7</item>

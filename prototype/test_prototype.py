@@ -161,14 +161,7 @@ def flows(page):
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert len(palettes) == 22
 
-    page.get_by_role("button", name="İkonlar", exact=True).click()
-    expect(page.locator(".gallery-card")).to_have_count(11)
-    page.locator("[data-preview-phase='night']").click()
-    expect(page.locator("[data-preview-phase='night']")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".gallery-card").filter(has_text="Çoğunlukla açık").locator("img")).to_have_attribute(
-        "src", re.compile(r"mostly-clear-night\.svg|^data:")
-    )
-    expect(page.get_by_text("Yalın gökyüzü")).to_have_count(0)
+    expect(page.get_by_role("button", name="İkonlar", exact=True)).to_have_count(0)
     page.reload()
 
     page.get_by_role("button", name="Widget", exact=True).click()

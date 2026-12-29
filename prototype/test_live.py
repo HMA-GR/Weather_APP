@@ -108,17 +108,19 @@ def main():
         expect(page.get_by_text("Yerel saat", exact=True)).to_have_count(0)
         first_day = page.locator(".daily-list li").first
         expect(first_day.locator(".daily-rain")).to_have_text("%64")
-        expect(first_day.locator(".daily-phase").nth(0)).to_have_attribute("aria-label", "Gece: Kapalı")
-        expect(first_day.locator(".daily-phase").nth(1)).to_have_attribute("aria-label", "Gündüz: Parçalı bulutlu")
+        expect(first_day.locator(".daily-phase").nth(0)).to_have_attribute("aria-label", "Gündüz: Parçalı bulutlu")
+        expect(first_day.locator(".daily-phase").nth(1)).to_have_attribute("aria-label", "Gece: Kapalı")
         expect(first_day.locator(".daily-range")).to_have_text("7°18°")
         assert first_day.evaluate("""row => Array.from(row.children).slice(1).map(el => el.className)""") == [
             "daily-rain", "daily-phase", "daily-phase", "daily-range"
         ]
         expect(page.locator(".daily-list .daily-rain").nth(1)).to_have_text("—")
-        expect(page.locator(".daily-list li").nth(1).locator(".daily-phase").nth(1)).to_have_attribute(
+        expect(page.locator(".daily-list li").nth(1).locator(".daily-phase").nth(0)).to_have_attribute(
             "aria-label", "Gündüz: Veri yok"
         )
         expect(page.get_by_text("En düşük / En yüksek", exact=True)).to_have_count(0)
+        expect(page.locator("#daily-forecast .daily-head")).to_have_count(0)
+        expect(page.get_by_role("button", name="İkonlar", exact=True)).to_have_count(0)
         expect(page.locator("#sky-today .sky-times time").nth(2)).to_have_text("07:00")
         moon = page.locator("#sky-today .sky-phase img")
         assert moon.evaluate("img => img.decode().then(() => img.naturalWidth)") > 0
@@ -193,7 +195,9 @@ def main():
         android.add_init_script("""
           window.addEventListener('load', () => {
             const channel = new MessageChannel();
+            window.nativeRequests = [];
             channel.port1.onmessage = event => {
+              window.nativeRequests.push(event.data);
               if (event.data !== 'locate') return;
               const value = window.mockDeviceError
                 ? {error: window.mockDeviceError} : {latitude: 38.4127, longitude: 27.1384};
@@ -206,6 +210,14 @@ def main():
         expect(android.locator("#live-status")).to_contain_text("Son güncelleme")
         expect(android.locator("#location-name")).to_have_text("Cihaz konumu")
         assert requested[-1] == (38.4127, 27.1384)
+        android.wait_for_function("""() => window.nativeRequests.some(message =>
+            message.startsWith('{') && JSON.parse(message).action === 'widget-forecast' &&
+            JSON.parse(message).hours.length === 4 && JSON.parse(message).place.latitude === 38.4127)""")
+        android.get_by_role("button", name="Widget", exact=True).click()
+        android.get_by_role("button", name="Küçük widget ekle", exact=True).click()
+        android.get_by_role("button", name="Geniş widget ekle", exact=True).click()
+        android.wait_for_function("""() => ['pin-small-widget', 'pin-wide-widget']
+            .every(action => window.nativeRequests.includes(action))""")
         android.evaluate("window.mockDeviceError = 'disabled'")
         android.get_by_role("button", name="Yenile", exact=True).click()
         expect(android.locator("#live-status")).to_contain_text("Telefonda konum kapalı · Son kayıt")
