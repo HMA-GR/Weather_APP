@@ -171,14 +171,29 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .sky-times dt .glyph { width: 13px; height: 13px; }
 .sky-times dd { margin: 3px 0 0 17px; font-size: 15px; font-weight: 680; font-variant-numeric: tabular-nums; }
 .daily-list { list-style: none; padding: 0; margin: 0; }
-.daily-list li {
+.daily-row {
   display: grid;
   grid-template-columns: minmax(50px, 1.3fr) minmax(30px, .65fr) minmax(30px, .7fr) minmax(36px, .7fr) minmax(50px, 1fr);
   align-items: center;
   gap: 3px;
   font-size: 12px;
+  width: 100%;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  min-height: 44px;
 }
-.daily-list li { min-height: 43px; border-top: 1px solid var(--border); }
+.daily-list li + li { border-top: 1px solid var(--border); }
+.daily-row:active { background: var(--selection); }
+.day-detail-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.day-detail-table th, .day-detail-table td { padding: 5px 2px; text-align: right; }
+.day-detail-table thead th { color: var(--muted); font-weight: 700; }
+.day-detail-table tbody :is(th, td) { border-top: 1px solid var(--border); }
+.day-detail-table th:first-child { text-align: left; }
+.detail-hour { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.detail-hour img { width: 30px; height: 30px; }
 .daily-list time { font-weight: 700; overflow-wrap: anywhere; }
 .daily-rain { text-align: center; font-variant-numeric: tabular-nums; }
 .daily-phase { display: grid; justify-items: center; color: var(--muted); }
@@ -242,17 +257,29 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .widget-pin { padding-inline: 10px; }
 .widget-label { margin: 0 0 7px 2px; font-size: 12px; font-weight: 680; color: var(--muted); }
 .widget-box { background: var(--panel); border-radius: 23px; padding: 12px; border: 1px solid var(--border); box-shadow: 0 5px 15px #160b2112; }
-.widget-small { width: min(164px, 100%); margin-bottom: 23px; }
+.widget-box[data-widget-theme="day"] {
+  background: linear-gradient(135deg, #e7f4ff, #b9d2ec);
+  color: #152b44;
+  --widget-secondary: #294361;
+}
+.widget-box[data-widget-theme="night"] {
+  background: linear-gradient(135deg, #345675, #182a42);
+  color: #fff;
+  --widget-secondary: #dae7f8;
+}
+.widget-small { display: flex; align-items: center; gap: 8px; width: min(220px, 100%); margin-bottom: 23px; }
+.widget-stat { min-width: 0; }
+.widget-stat p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .widget-city { font-size: 12px; font-weight: 720; }
 .widget-current { display: flex; justify-content: space-between; align-items: center; font-size: 27px; }
-.widget-current .weather-icon { width: 61px; height: 54px; }
-.widget-condition { font-size: 12px; color: var(--muted); }
+.widget-current .weather-icon { width: 41px; height: 41px; }
+.widget-condition { font-size: 12px; color: var(--widget-secondary); }
 .widget-hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
 .widget-hour { display: grid; justify-items: center; gap: 3px; font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
 .widget-hour + .widget-hour { border-left: 1px solid var(--border); }
 .widget-hour .weather-icon { height: 38px; width: 44px; }
 .widget-hour strong { font-size: 16px; }
-.widget-key { margin-top: 10px; text-align: center; color: var(--muted); font-size: 11px; }
+.widget-key { margin-top: 10px; text-align: center; color: var(--widget-secondary); font-size: 11px; }
 dialog {
   color: var(--ink);
   background: var(--panel);
@@ -281,7 +308,6 @@ dialog::backdrop { background: #100e2b85; }
 .live-actions .icon-button { background: transparent; border: 0; border-radius: 0; }
 .saved-location-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 5px; }
 .location-options .remove-location { padding: 0; text-align: center; color: var(--accent); }
-.live-actions button:disabled { opacity: .65; cursor: wait; }
 .live-attribution { margin: 12px 2px 0; color: var(--muted); font-size: 12px; }
 .live-attribution a { color: inherit; }
 #location-search { display: flex; gap: 6px; margin-top: 10px; }

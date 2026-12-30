@@ -21,7 +21,6 @@
       </button>
       <div class="live-actions" id="live-actions" hidden>
         <button class="icon-button" id="open-location" type="button" aria-label="Konum ekle ve yönet" aria-haspopup="dialog" data-glyph="pin"></button>
-        <button class="icon-button" id="refresh-live" type="button" aria-label="Yenile" data-glyph="refresh"></button>
       </div>
     </header>
     <main id="main">
@@ -49,6 +48,13 @@
       </form>
       <p id="location-status" role="status"></p>
       <div id="location-results" class="location-options"></div>
+    </dialog>
+    <dialog id="day-details" aria-labelledby="day-details-title">
+      <div class="dialog-header">
+        <h2 id="day-details-title"></h2>
+        <form method="dialog"><button class="icon-button" aria-label="Kapat" data-glyph="close"></button></form>
+      </div>
+      <div id="day-details-content"></div>
     </dialog>
     <dialog id="scenarios" aria-labelledby="scenario-title">
       <div class="dialog-header">

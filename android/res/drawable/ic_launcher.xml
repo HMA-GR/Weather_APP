@@ -1,7 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#274466" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#F8AF18" android:pathData="M47,29a17,17 0,1 0,0 34a17,17 0,1 0,0 -34"/>
-    <path android:fillColor="#E6EFFC"
-        android:pathData="M40,76c-7,0 -13,-6 -13,-13s6,-13 13,-13c4,0 6,1 8,2c1,-8 7,-13 15,-13c9,0 16,7 16,16c7,0 12,5 12,11s-5,10 -11,10z"/>
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launcher_background" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

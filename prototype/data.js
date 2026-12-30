@@ -125,14 +125,27 @@ function demoDate(offset) {
 
 function demoDays(code) {
   const condition = conditions[code];
-  return [0, 2, -1, 1, 3].map((change, index) => ({
-    date: demoDate(index + 1),
-    precipitation_probability: Math.min(100, Math.max(0, condition.probability + [0, -18, 8, -10, 5][index])),
-    night_code: condition.raw[(index + 2) % condition.raw.length],
-    day_code: condition.raw[(index + 1) % condition.raw.length],
-    temperature_2m_min: condition.temp + change - 6,
-    temperature_2m_max: condition.temp + change + 2,
-  }));
+  return [0, 2, -1, 1, 3].map((change, index) => {
+    const date = demoDate(index + 1);
+    return {
+      date,
+      precipitation_probability: Math.min(100, Math.max(0, condition.probability + [0, -18, 8, -10, 5][index])),
+      night_code: condition.raw[(index + 2) % condition.raw.length],
+      day_code: condition.raw[(index + 1) % condition.raw.length],
+      temperature_2m_min: condition.temp + change - 6,
+      temperature_2m_max: condition.temp + change + 2,
+      hours: Array.from({ length: 24 }, (_, hour) => {
+        const is_day = Number(hour >= 7 && hour < 18);
+        const temperature = condition.temp + change + Math.round(4 * Math.cos((hour - 14) * Math.PI / 12)) - 2;
+        return {
+          time: `${date}T${String(hour).padStart(2, '0')}:00`,
+          weather_code: condition.raw[(index + (is_day ? 1 : 2)) % condition.raw.length],
+          is_day, temperature_2m: temperature, apparent_temperature: temperature - 2,
+          wind_gusts_10m: demoWindSpeed[code] + 5 + (hour * 3) % 9,
+        };
+      }),
+    };
+  });
 }
 
 // Mock hourly fixtures mirror Open-Meteo fields. is_day applies to each hour.

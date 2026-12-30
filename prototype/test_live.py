@@ -33,6 +33,7 @@ def forecast_fixture(zone, latitude, longitude):
             "precipitation": amounts, "weather_code": conditions,
             "is_day": [int(7 <= i % 24 < 18) for i in range(hours)], "visibility": [12500] * hours,
             "wind_speed_10m": [11] * hours, "wind_direction_10m": [90] * hours,
+            "apparent_temperature": [16.6] * hours, "wind_gusts_10m": [24.7] * hours,
         },
         "daily": {
             "time": times[::24], "precipitation_probability_max": [35, 63.6, None, 0, 75, 33, 8],
@@ -53,6 +54,7 @@ def main():
             viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True,
             geolocation={"latitude": 41.1234, "longitude": 28.5678}, permissions=["geolocation"],
         )
+        page.clock.install()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.route(url, lambda route: route.fulfill(path=html, content_type="text/html; charset=utf-8"))
@@ -75,7 +77,7 @@ def main():
                 route.abort()
                 return
             assert query["timeformat"] == ["unixtime"]
-            assert "wind_speed_10m" in query["hourly"][0]
+            assert {"wind_speed_10m", "apparent_temperature", "wind_gusts_10m"} <= set(query["hourly"][0].split(","))
             assert "precipitation_probability_max" in query["daily"][0]
             zone = "Europe/Berlin" if latitude == 52.52 else "Europe/Istanbul"
             route.fulfill(json=forecast_fixture(zone, latitude, longitude),
@@ -92,7 +94,7 @@ def main():
         expect(page.locator("#location-name")).to_have_text("Kadıköy, Türkiye")
         assert requested == [(41.1234, 28.5678)]
         expect(page.locator(".location svg")).to_have_count(0)
-        expect(page.locator(".live-actions button")).to_have_count(2)
+        expect(page.locator(".live-actions button")).to_have_count(1)
         assert page.locator(".live-actions button").evaluate_all(
             "buttons => buttons.every(button => getComputedStyle(button).borderTopWidth === '0px')"
         )
@@ -111,7 +113,7 @@ def main():
         expect(first_day.locator(".daily-phase").nth(0)).to_have_attribute("aria-label", "Gündüz: Parçalı bulutlu")
         expect(first_day.locator(".daily-phase").nth(1)).to_have_attribute("aria-label", "Gece: Kapalı")
         expect(first_day.locator(".daily-range")).to_have_text("7°18°")
-        assert first_day.evaluate("""row => Array.from(row.children).slice(1).map(el => el.className)""") == [
+        assert first_day.locator(".daily-row").evaluate("""row => Array.from(row.children).slice(1).map(el => el.className)""") == [
             "daily-rain", "daily-phase", "daily-phase", "daily-range"
         ]
         expect(page.locator(".daily-list .daily-rain").nth(1)).to_have_text("—")
@@ -125,6 +127,15 @@ def main():
         moon = page.locator("#sky-today .sky-phase img")
         assert moon.evaluate("img => img.decode().then(() => img.naturalWidth)") > 0
         expect(page.locator(".daily-list li")).to_have_count(5)
+        first_day.locator(".daily-row").click()
+        detail = page.locator("#day-details")
+        expect(detail).to_be_visible()
+        expect(detail.locator("tbody tr")).to_have_count(24)
+        first_hour = detail.locator("tbody tr").first
+        expect(first_hour.locator("time")).to_have_text("00:00")
+        expect(first_hour.locator("td")).to_have_text(["18°", "17°", "25 km/sa"])
+        detail.get_by_role("button", name="Kapat").click()
+        expect(detail).to_be_hidden()
         expect(page.locator(".hour")).to_have_count(24)
         page.locator("[data-hour='2']").click()
         expect(page.locator("#chart-rain-summary")).to_have_text("Yağış ihtimali —, beklenen yağış —")
@@ -150,12 +161,20 @@ def main():
         page.get_by_role("button", name="Berlin · Almanya", exact=True).click()
         expect(page.locator("#location-name")).to_have_text("Berlin, Almanya")
         expect(page.locator("#live-status")).to_contain_text("Son güncelleme")
-        page.get_by_role("button", name="Yenile", exact=True).click()
+        expect(page.get_by_role("button", name="Yenile", exact=True)).to_have_count(0)
+        request_count = len(requested)
+        page.locator("[data-hour='2']").click()
+        page.clock.fast_forward(300000)
         expect(page.locator("#live-status")).to_contain_text("Son güncelleme")
-        assert requested[-1] == (52.52, 13.405)
+        assert requested[request_count:] == [(52.52, 13.405)]
+        expect(page.locator("[data-hour='2']")).to_have_attribute("aria-pressed", "true")
         page.get_by_role("button", name="Widget", exact=True).click()
         expect(page.locator(".widget-small .widget-city")).to_have_text("Berlin")
         expect(page.locator(".widget-hours .widget-hour")).to_have_count(3)
+        expect(page.get_by_text("Küçük · 2 × 1", exact=True)).to_be_visible()
+        expect(page.locator(".widget-box[data-widget-theme='day']")).to_have_count(2)
+        page.evaluate("hours[0].is_day = 0; renderWidget()")
+        expect(page.locator(".widget-box[data-widget-theme='night']")).to_have_count(2)
 
         available = False
         page.reload()
@@ -219,7 +238,8 @@ def main():
         android.wait_for_function("""() => ['pin-small-widget', 'pin-wide-widget']
             .every(action => window.nativeRequests.includes(action))""")
         android.evaluate("window.mockDeviceError = 'disabled'")
-        android.get_by_role("button", name="Yenile", exact=True).click()
+        android.get_by_role("button", name="Konum ekle ve yönet", exact=True).click()
+        android.get_by_role("button", name="Cihaz konumu", exact=True).click()
         expect(android.locator("#live-status")).to_contain_text("Telefonda konum kapalı · Son kayıt")
         browser.close()
     print("PASS live forecast, moon phase, timezone, location search, cache and failure states")

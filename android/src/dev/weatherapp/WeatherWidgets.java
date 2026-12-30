@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
@@ -96,13 +97,20 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
         WidgetForecast.Place place = WidgetForecast.selected(context);
         JSONObject data = WidgetForecast.read(context);
         JSONArray rows = data == null ? null : data.optJSONArray("hours");
+        JSONObject current = getRow(rows, 0);
+        boolean daytime = current.optInt("is_day", 0) == 1;
+        int primary = daytime ? Color.rgb(21, 43, 68) : Color.WHITE;
+        int secondary = daytime ? Color.rgb(41, 67, 97) : Color.rgb(218, 231, 248);
         RemoteViews view = new RemoteViews(context.getPackageName(), wide ? R.layout.widget_wide : R.layout.widget_small);
+        view.setInt(R.id.widget_root, "setBackgroundResource", daytime ? R.drawable.widget_background_day : R.drawable.widget_background);
         PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         view.setOnClickPendingIntent(R.id.widget_root, open);
         view.setTextViewText(R.id.widget_place, place.name);
-        view.setTextViewText(R.id.widget_updated, updateLabel(data));
+        view.setTextColor(R.id.widget_place, secondary);
         if (wide) {
+            view.setTextViewText(R.id.widget_updated, updateLabel(data));
+            view.setTextColor(R.id.widget_updated, secondary);
             view.removeAllViews(R.id.widget_hours);
             for (int index = 1; index <= 3; index++) {
                 JSONObject row = getRow(rows, index);
@@ -112,12 +120,16 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
                 cell.setTextViewText(R.id.widget_time, row.optString("time", "—"));
                 cell.setTextViewText(R.id.widget_temperature, format(row.optDouble("temperature_2m"), "0", "", "°"));
                 cell.setTextViewText(R.id.widget_rain, probability + " · " + amount);
+                cell.setTextColor(R.id.widget_time, secondary);
+                cell.setTextColor(R.id.widget_temperature, primary);
+                cell.setTextColor(R.id.widget_rain, secondary);
                 cell.setContentDescription(R.id.widget_rain, "Yağış ihtimali " + probability + ", miktar " + amount);
                 applyIcon(context, cell, row);
                 view.addView(R.id.widget_hours, cell);
             }
         } else {
-            JSONObject current = getRow(rows, 0);
+            view.setTextColor(R.id.widget_temperature, primary);
+            view.setTextColor(R.id.widget_condition, secondary);
             view.setTextViewText(R.id.widget_temperature, format(current.optDouble("temperature_2m"), "0", "", "°"));
             view.setTextViewText(R.id.widget_condition, applyIcon(context, view, current));
         }

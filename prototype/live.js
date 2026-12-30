@@ -5,7 +5,7 @@ const LiveWeather = (() => {
   const cacheKey = 'weather-app-live-v1';
   const hourlyFields = [
     'temperature_2m', 'precipitation_probability', 'precipitation', 'weather_code', 'is_day',
-    'visibility', 'wind_speed_10m', 'wind_direction_10m',
+    'visibility', 'wind_speed_10m', 'wind_direction_10m', 'apparent_temperature', 'wind_gusts_10m',
   ];
   const dailyFields = [
     'precipitation_probability_max', 'temperature_2m_min', 'temperature_2m_max', 'sunrise', 'sunset',
@@ -103,6 +103,14 @@ const LiveWeather = (() => {
         day_code: prevailingWeather(hourly, stamp, nextDay, 1),
         temperature_2m_min: number(daily, 'temperature_2m_min', index),
         temperature_2m_max: number(daily, 'temperature_2m_max', index),
+        hours: hourly.time.flatMap((time, hour) => time >= stamp && time < nextDay ? [{
+          time: localTime(time),
+          temperature_2m: number(hourly, 'temperature_2m', hour),
+          apparent_temperature: number(hourly, 'apparent_temperature', hour),
+          wind_gusts_10m: number(hourly, 'wind_gusts_10m', hour),
+          weather_code: number(hourly, 'weather_code', hour),
+          is_day: number(hourly, 'is_day', hour),
+        }] : []),
       };
     });
     const sunset = localHour(daily.sunset?.[todayIndex]);

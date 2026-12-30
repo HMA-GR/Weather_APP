@@ -1,4 +1,5 @@
 <resources>
+    <color name="launcher_background">#1C334F</color>
     <string name="app_name">Weather APP</string>
     <string name="widget_small_name">Weather APP · Küçük</string>
     <string name="widget_wide_name">Weather APP · Geniş</string>

@@ -3,7 +3,6 @@
 const glyphs = {
   pin: '<path d="M19 9c0 4-7 9-7 9s-7-5-7-9a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9" r="2.3"/><path d="M6 16c-2 .5-3 1.6-3 2.5C3 20 7 21 12 21s9-1 9-2.5c0-.9-1-2-3-2.5"/>',
   trash: '<path d="M4 7h16m-10 0V4h4v3m-8 0 1 13h10l1-13M10 10v6m4-6v6"/>',
-  refresh: '<path d="M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   binoculars: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="m2.3 14.4 3.4-7.6a2.2 2.2 0 0 1 4.3.9V16m11.7-1.6-3.4-7.6a2.2 2.2 0 0 0-4.3.9V16m-4-5h4m-4 4h4"/>',
   sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--panel)"/><circle cx="15" cy="17" r="2.5" fill="var(--panel)"/>',
@@ -20,6 +19,7 @@ function glyph(name) {
 
 const app = document.querySelector('#app');
 const forecast = document.querySelector('#forecast');
+const daysDialog = document.querySelector('#day-details');
 const widget = document.querySelector('#widget');
 const dialog = document.querySelector('#scenarios');
 const scenarioOptions = document.querySelector('#scenario-options');
@@ -151,22 +151,44 @@ function dailyPhase(code, isDay) {
   </span>`;
 }
 
+function dailyRows() {
+  return liveMode ? liveForecast.days : demoDays(scenarioCode);
+}
+
 function renderDaily() {
   return `<section class="forecast-panel" id="daily-forecast" aria-label="Günlük tahmin">
-    <ul class="daily-list">${(liveMode ? liveForecast.days : demoDays(scenarioCode)).map(row => {
+    <ul class="daily-list">${dailyRows().map((row, index) => {
       const date = new Date(row.date + 'T00:00:00Z');
       const probability = percent(row.precipitation_probability);
       const low = degrees(row.temperature_2m_min);
       const high = degrees(row.temperature_2m_max);
-      return `<li>
+      return `<li><button type="button" class="daily-row" data-day="${index}" aria-haspopup="dialog">
         <time datetime="${row.date}">${formatDay.format(date)}</time>
         <span class="daily-rain" role="img" aria-label="Yağış ihtimali ${probability}">${probability}</span>
         ${dailyPhase(row.day_code, true)}
         ${dailyPhase(row.night_code, false)}
-        <div class="daily-range" role="img" aria-label="Minimum ${low}, maksimum ${high}"><span>${low}</span><strong>${high}</strong></div>
-      </li>`;
+        <span class="daily-range" role="img" aria-label="Minimum ${low}, maksimum ${high}"><span>${low}</span><strong>${high}</strong></span>
+      </button></li>`;
     }).join('')}</ul>
   </section>`;
+}
+
+function showDayDetails(day) {
+  const date = new Date(day.date + 'T00:00:00Z');
+  document.querySelector('#day-details-title').textContent = `${formatDate.format(date)} · ${formatDay.format(date)}`;
+  const forecastHours = day.hours ?? [];
+  document.querySelector('#day-details-content').innerHTML = forecastHours.length ?
+    `<table class="day-detail-table">
+      <thead><tr><th scope="col">Saat</th><th scope="col">Sıcaklık</th><th scope="col">Hissedilen</th><th scope="col">Rüzgar hamlesi</th></tr></thead>
+      <tbody>${forecastHours.map(row => `<tr>
+        <th scope="row"><span class="detail-hour"><time datetime="${row.time}">${hourLabel(row)}</time>${dailyPhase(row.weather_code, row.is_day)}</span></th>
+        <td>${degrees(row.temperature_2m)}</td>
+        <td>${degrees(row.apparent_temperature)}</td>
+        <td>${Number.isFinite(row.wind_gusts_10m) ? `${formatWhole.format(row.wind_gusts_10m)} km/sa` : '—'}</td>
+      </tr>`).join('')}</tbody>
+    </table>` : '<p class="section-copy">Bu gün için saatlik veri yok.</p>';
+  daysDialog.scrollTop = 0;
+  daysDialog.showModal();
 }
 
 const chartLeft = 30;
@@ -255,17 +277,18 @@ function renderWidget() {
     `<button class="scenario-trigger widget-pin" type="button" data-pin-widget="${size}">${label} ekle</button>` : '';
   const current = hours[0];
   const location = current && liveMode ? livePlace.name : 'İstanbul';
+  const theme = current?.is_day === 1 ? 'day' : 'night';
   widget.innerHTML = `<h1 class="section-title">Ana ekran widget’ları</h1>
     <p class="section-copy">${canPin ? 'Boyutu seçip Android ana ekranına ekle.' : 'Android ana ekranı için iki boyutta önizleme.'}</p>
     <div class="wallpaper">
-      <div class="widget-heading"><h2 class="widget-label">Küçük · 2 × 2</h2>${pinButton('small', 'Küçük widget')}</div>
-      <div class="widget-box widget-small">
-        <p class="widget-city"></p>
+      <div class="widget-heading"><h2 class="widget-label">Küçük · 2 × 1</h2>${pinButton('small', 'Küçük widget')}</div>
+      <div class="widget-box widget-small" data-widget-theme="${theme}">
         <div class="widget-current"><strong>${degrees(current?.temperature_2m)}</strong>${current ? icon(surfaceCode(current), current.is_day, false) : ''}</div>
-        <p class="widget-condition">${current ? conditionTitle(current) : 'Tahmin bekleniyor'}</p>
+        <div class="widget-stat"><p class="widget-city"></p>
+          <p class="widget-condition">${current ? conditionTitle(current) : 'Tahmin bekleniyor'}</p></div>
       </div>
       <div class="widget-heading"><h2 class="widget-label">Geniş · 4 × 2</h2>${pinButton('wide', 'Geniş widget')}</div>
-      <div class="widget-box">
+      <div class="widget-box" data-widget-theme="${theme}">
         <p class="widget-city"></p>
         <div class="widget-hours">${hours.slice(1, 4).map(row => `<div class="widget-hour">
           <time datetime="${row.time}">${hourLabel(row)}</time>
@@ -339,6 +362,11 @@ scenarioOptions.addEventListener('click', event => {
   }
 });
 forecast.addEventListener('click', event => {
+  const day = event.target.closest('[data-day]');
+  if (day) {
+    showDayDetails(dailyRows()[Number(day.dataset.day)]);
+    return;
+  }
   const hour = event.target.closest('[data-hour]');
   const graph = event.target.closest('.chart');
   if (hour) selectedHour = Number(hour.dataset.hour);
@@ -359,7 +387,6 @@ reducedMotion.addEventListener('change', () => {
 });
 function startLive() {
   const status = document.querySelector('#live-status');
-  const refresh = document.querySelector('#refresh-live');
   const picker = document.querySelector('#location-picker');
   const add = document.querySelector('#add-location');
   const search = document.querySelector('#location-search');
@@ -388,6 +415,18 @@ function startLive() {
   let displayed = null;
   let forecastRequest = 0;
   let searchRequest;
+  const refreshInterval = 5 * 60 * 1000;
+  let forecastBusy = false;
+  let lastAttempt = 0;
+  let refreshTimer;
+
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    if (forecastBusy || document.hidden) return;
+    refreshTimer = setTimeout(() => {
+      if (!document.hidden && !forecastBusy) refreshForecast(livePlace, '', activeKey, true);
+    }, Math.max(0, refreshInterval - (Date.now() - lastAttempt)));
+  }
 
   function measureLocation() {
     const overflow = locationName.scrollWidth - locationLine.clientWidth;
@@ -398,12 +437,13 @@ function startLive() {
 
   new ResizeObserver(measureLocation).observe(locationLine);
 
-  function showPlace(place, cached) {
+  function showPlace(place, cached, preserveHour = false) {
+    const priorTime = preserveHour && selectedHour > 0 ? hours[selectedHour]?.time : null;
     livePlace = place;
     displayed = cached;
     liveForecast = cached?.forecast ?? null;
     hours = liveForecast?.hours ?? [];
-    selectedHour = 0;
+    selectedHour = priorTime ? Math.max(0, hours.findIndex(row => row.time === priorTime)) : 0;
     const name = [place.name, place.country].filter(Boolean).join(', ');
     locationName.textContent = name;
     scrollingName.textContent = name;
@@ -423,37 +463,43 @@ function startLive() {
     LiveWeather.saveLocations({ places: [...places.values()], activeKey });
   }
 
-  async function refreshForecast(place, note = '', selectionKey = placeKey(place)) {
+  async function refreshForecast(place, note = '', selectionKey = placeKey(place), automatic = false) {
     const request = ++forecastRequest;
+    forecastBusy = true;
+    lastAttempt = Date.now();
+    clearTimeout(refreshTimer);
     const key = placeKey(place);
     LiveWeather.selectWidgetPlace(place);
     activeKey = selectionKey;
     saveSelection();
     const prior = LiveWeather.readCache(place) ??
       (displayed && placeKey(displayed.place) === key && !place.device ? displayed : null);
-    showPlace(place, prior);
+    if (!automatic || !prior) showPlace(place, prior);
     status.textContent = `${note}${prior ? 'Son kayıt ' + clock(prior) + ' · Yenileniyor…' : 'Tahmin alınıyor…'}`;
-    refresh.disabled = true;
     try {
       const data = await LiveWeather.load(place);
       if (request !== forecastRequest) return;
       const cached = { place, forecast: data, savedAt: Date.now() };
       LiveWeather.saveCache(cached);
-      showPlace(place, cached);
+      showPlace(place, cached, automatic);
       status.textContent = `${note}Son güncelleme ${clock(cached)}`;
     } catch {
       if (request !== forecastRequest) return;
       status.textContent = prior ? `${note}Güncellenemedi · Son kayıt ${clock(prior)}` :
         `${note}Tahmin alınamadı. Bağlantını kontrol et.`;
     } finally {
-      if (request === forecastRequest) refresh.disabled = false;
+      if (request === forecastRequest) {
+        forecastBusy = false;
+        scheduleRefresh();
+      }
     }
   }
 
   async function useDevice() {
     const request = ++forecastRequest;
     status.textContent = 'Telefon konumu alınıyor…';
-    refresh.disabled = true;
+    forecastBusy = true;
+    clearTimeout(refreshTimer);
     try {
       const place = await LiveWeather.locate();
       if (request === forecastRequest) refreshForecast(place);
@@ -469,7 +515,9 @@ function startLive() {
         refreshForecast(displayed.place, note, activeKey);
       } else if (displayed?.place.device) {
         status.textContent = `${note}Son kayıt ${clock(displayed)}`;
-        refresh.disabled = false;
+        forecastBusy = false;
+        lastAttempt = Date.now();
+        scheduleRefresh();
       } else {
         // Keep trying the phone on future launches until a saved location is explicitly selected.
         refreshForecast(LiveWeather.initialPlace, note, 'device');
@@ -531,10 +579,7 @@ function startLive() {
     picker.showModal();
   }
 
-  refresh.addEventListener('click', () => {
-    if (activeKey === 'device') useDevice();
-    else refreshForecast(livePlace);
-  });
+  document.addEventListener('visibilitychange', scheduleRefresh);
   document.querySelector('#open-location').addEventListener('click', openPicker);
   add.addEventListener('click', () => {
     search.hidden = !search.hidden;
