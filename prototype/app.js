@@ -36,6 +36,7 @@ const surfaceCode = row => weather[row.weather_code]?.[0] ?? 3;
 const conditionTitle = row => weather[row.weather_code] ? conditions[surfaceCode(row)].title : 'Hava durumu bilinmiyor';
 const mm = value => Number.isFinite(value) ? `${formatRain.format(value)} mm` : '—';
 const degrees = value => Number.isFinite(value) ? `${whole(value)}°` : '—';
+const feelsDegrees = value => Number.isFinite(value) ? `${whole(value)}°C` : '';
 const percent = value => Number.isFinite(value) ? `%${formatWhole.format(value)}` : '—';
 
 const windDirections = ['Kuzey', 'Kuzeydoğu', 'Doğu', 'Güneydoğu', 'Güney', 'Güneybatı', 'Batı', 'Kuzeybatı'];
@@ -235,7 +236,7 @@ function updateHour() {
   const row = hours[selectedHour];
   const code = surfaceCode(row);
   const wind = windLabel(row);
-  const feels = Number.isFinite(row.apparent_temperature) ? `${whole(row.apparent_temperature)}°C` : '';
+  const feels = feelsDegrees(row.apparent_temperature);
   const rainAmount = !liveMode && row.precipitation_probability === 0 ? 0 : row.precipitation;
   applyPalette();
   document.querySelector('#hour-hero').innerHTML = `
@@ -279,6 +280,7 @@ function renderWidget() {
   const pinButton = (size, label) => canPin ?
     `<button class="scenario-trigger widget-pin" type="button" data-pin-widget="${size}">${label} ekle</button>` : '';
   const current = hours[0];
+  const feels = feelsDegrees(current?.apparent_temperature);
   const location = current && liveMode ? livePlace.name : 'İstanbul';
   widget.innerHTML = `<h1 class="section-title">Ana ekran widget’ları</h1>
     <p class="section-copy">${canPin ? 'Boyutu seçip Android ana ekranına ekle.' : 'Android ana ekranı için iki boyutta önizleme.'}</p>
@@ -287,7 +289,8 @@ function renderWidget() {
       <div class="widget-box widget-small">
         <div class="widget-stat"><p class="widget-city"></p>
           <strong class="widget-current">${degrees(current?.temperature_2m)}</strong>
-          <p class="widget-condition">${current ? conditionTitle(current) : 'Tahmin bekleniyor'}</p></div>
+          <p class="widget-condition"><span class="widget-condition-name">${current ? conditionTitle(current) : 'Tahmin bekleniyor'}</span>${feels ?
+            ` <span class="widget-feels"><span aria-hidden="true">· </span><span aria-label="Hissedilen sıcaklık ${feels}">${feels}</span></span>` : ''}</p></div>
         ${current ? icon(surfaceCode(current), current.is_day, false) : ''}
       </div>
       <div class="widget-heading"><h2 class="widget-label">Geniş · 4 × 2</h2>${pinButton('wide', 'Geniş widget')}</div>

@@ -175,6 +175,7 @@ def main():
         expect(page.locator("[data-hour='2']")).to_have_attribute("aria-pressed", "true")
         page.get_by_role("button", name="Widget", exact=True).click()
         expect(page.locator(".widget-small .widget-city")).to_have_text("Berlin")
+        expect(page.locator(".widget-feels")).to_have_text("· 17°C")
         expect(page.locator(".widget-hours .widget-hour")).to_have_count(3)
         expect(page.get_by_text("Küçük · 2 × 1", exact=True)).to_be_visible()
         def widget_colors():
@@ -245,7 +246,8 @@ def main():
         assert requested[-1] == (38.4127, 27.1384)
         android.wait_for_function("""() => window.nativeRequests.some(message =>
             message.startsWith('{') && JSON.parse(message).action === 'widget-forecast' &&
-            JSON.parse(message).hours.length === 4 && JSON.parse(message).place.latitude === 38.4127)""")
+            JSON.parse(message).hours.length === 4 && JSON.parse(message).hours[0].apparent_temperature === 17.4 &&
+            JSON.parse(message).place.latitude === 38.4127)""")
         android.wait_for_function("""() => window.nativeRequests.some(message =>
             message.startsWith('{') && JSON.parse(message).action === 'widget-theme' &&
             JSON.parse(message).weather_code === 1 && JSON.parse(message).is_day === 1)""")

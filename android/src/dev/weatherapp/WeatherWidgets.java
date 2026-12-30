@@ -143,7 +143,15 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
             view.setTextColor(R.id.widget_temperature, primary);
             view.setTextColor(R.id.widget_condition, secondary);
             view.setTextViewText(R.id.widget_temperature, format(current.optDouble("temperature_2m"), "0", "", "°"));
-            view.setTextViewText(R.id.widget_condition, applyIcon(context, view, current));
+            String title = applyIcon(context, view, current);
+            double apparentTemperature = current.optDouble("apparent_temperature");
+            if (Double.isFinite(apparentTemperature)) {
+                String feels = format(apparentTemperature, "0", "", "°C");
+                view.setTextViewText(R.id.widget_condition, title + " · " + feels);
+                view.setContentDescription(R.id.widget_condition, title + ", hissedilen sıcaklık " + feels);
+            } else {
+                view.setTextViewText(R.id.widget_condition, title);
+            }
         }
         manager.updateAppWidget(ids, view);
     }

@@ -263,7 +263,7 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .widget-box { background: var(--bg); color: var(--ink); border-radius: 23px; padding: 12px; border: 1px solid var(--border); box-shadow: 0 5px 15px #160b2112; }
 .widget-small {
   display: grid;
-  grid-template-columns: minmax(0, 61fr) minmax(0, 39fr);
+  grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
   align-items: center;
   width: min(202px, 100%);
   min-height: 76px;
@@ -274,10 +274,12 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .widget-stat { min-width: 0; }
 .widget-stat p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .widget-city { font-size: 12px; font-weight: 720; }
-.widget-small .widget-city { font-size: 14px; line-height: 1.12; }
+.widget-small .widget-city { font-size: 12px; line-height: 1.12; }
 .widget-current { display: block; font-size: 32px; line-height: 1.04; letter-spacing: -.04em; }
 .widget-small > .weather-icon { width: 100%; max-height: 70px; }
-.widget-condition { font-size: 13px; line-height: 1.16; color: var(--muted); }
+.widget-condition { display: flex; gap: 3px; font-size: 11px; line-height: 1.16; color: var(--muted); }
+.widget-condition-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.widget-feels { flex-shrink: 0; }
 .widget-hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
 .widget-hour { display: grid; justify-items: center; gap: 3px; font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
 .widget-hour + .widget-hour { border-left: 1px solid var(--border); }

@@ -143,7 +143,7 @@ final class WidgetForecast {
             .appendQueryParameter("timezone", "auto")
             .appendQueryParameter("timeformat", "unixtime")
             .appendQueryParameter("forecast_hours", "6")
-            .appendQueryParameter("current", FIELDS)
+            .appendQueryParameter("current", FIELDS + ",apparent_temperature")
             .appendQueryParameter("hourly", HOURLY_FIELDS)
             .build();
         HttpURLConnection connection = (HttpURLConnection) new URL(uri.toString()).openConnection();

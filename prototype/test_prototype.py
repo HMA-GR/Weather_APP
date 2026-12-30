@@ -167,7 +167,7 @@ def flows(page):
 
     page.get_by_role("button", name="Widget", exact=True).click()
     expect(page.locator(".widget-current")).to_have_text("18°")
-    expect(page.locator(".widget-condition")).to_have_text("Yağmur")
+    expect(page.locator(".widget-condition")).to_have_text("Yağmur · 16°C")
     expect(page.locator(".widget-hour")).to_have_count(3)
     expect(page.locator(".widget-hour").first).to_have_text(re.compile(r"15:00\s*19°\s*%73\s*5.4 mm"))
     widget_icon = page.locator(".widget-small > img")
