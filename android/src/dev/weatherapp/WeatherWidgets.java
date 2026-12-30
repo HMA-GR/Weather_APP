@@ -119,7 +119,7 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         view.setOnClickPendingIntent(R.id.widget_root, open);
         view.setTextViewText(R.id.widget_place, place.name);
-        view.setTextColor(R.id.widget_place, secondary);
+        view.setTextColor(R.id.widget_place, wide ? secondary : primary);
         if (wide) {
             view.setTextViewText(R.id.widget_updated, updateLabel(data));
             view.setTextColor(R.id.widget_updated, secondary);

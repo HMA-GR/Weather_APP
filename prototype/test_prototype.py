@@ -166,11 +166,11 @@ def flows(page):
     page.reload()
 
     page.get_by_role("button", name="Widget", exact=True).click()
-    expect(page.locator(".widget-current strong")).to_have_text("18°")
+    expect(page.locator(".widget-current")).to_have_text("18°")
     expect(page.locator(".widget-condition")).to_have_text("Yağmur")
     expect(page.locator(".widget-hour")).to_have_count(3)
     expect(page.locator(".widget-hour").first).to_have_text(re.compile(r"15:00\s*19°\s*%73\s*5.4 mm"))
-    widget_icon = page.locator(".widget-current img")
+    widget_icon = page.locator(".widget-small > img")
     widget_icon.evaluate("(img) => img.decode()")
     first = widget_icon.screenshot(animations="allow")
     page.wait_for_timeout(420)

@@ -285,9 +285,10 @@ function renderWidget() {
     <div class="wallpaper">
       <div class="widget-heading"><h2 class="widget-label">Küçük · 2 × 1</h2>${pinButton('small', 'Küçük widget')}</div>
       <div class="widget-box widget-small">
-        <div class="widget-current"><strong>${degrees(current?.temperature_2m)}</strong>${current ? icon(surfaceCode(current), current.is_day, false) : ''}</div>
         <div class="widget-stat"><p class="widget-city"></p>
+          <strong class="widget-current">${degrees(current?.temperature_2m)}</strong>
           <p class="widget-condition">${current ? conditionTitle(current) : 'Tahmin bekleniyor'}</p></div>
+        ${current ? icon(surfaceCode(current), current.is_day, false) : ''}
       </div>
       <div class="widget-heading"><h2 class="widget-label">Geniş · 4 × 2</h2>${pinButton('wide', 'Geniş widget')}</div>
       <div class="widget-box">
@@ -631,4 +632,7 @@ function startLive() {
 }
 
 if (liveMode) startLive();
-else renderForecast();
+else if (location.hash === '#widget') {
+  applyPalette();
+  showTab('widget');
+} else renderForecast();

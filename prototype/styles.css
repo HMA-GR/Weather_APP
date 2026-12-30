@@ -261,13 +261,23 @@ h2 { font-size: 21px; font-weight: 760; letter-spacing: -.035em; }
 .widget-pin { padding-inline: 10px; }
 .widget-label { margin: 0 0 7px 2px; font-size: 12px; font-weight: 680; color: var(--muted); }
 .widget-box { background: var(--bg); color: var(--ink); border-radius: 23px; padding: 12px; border: 1px solid var(--border); box-shadow: 0 5px 15px #160b2112; }
-.widget-small { display: flex; align-items: center; gap: 8px; width: min(220px, 100%); margin-bottom: 23px; }
+.widget-small {
+  display: grid;
+  grid-template-columns: minmax(0, 61fr) minmax(0, 39fr);
+  align-items: center;
+  width: min(202px, 100%);
+  min-height: 76px;
+  margin-bottom: 23px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 20px;
+}
 .widget-stat { min-width: 0; }
 .widget-stat p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .widget-city { font-size: 12px; font-weight: 720; }
-.widget-current { display: flex; justify-content: space-between; align-items: center; font-size: 27px; }
-.widget-current .weather-icon { width: 41px; height: 41px; }
-.widget-condition { font-size: 12px; color: var(--muted); }
+.widget-small .widget-city { font-size: 14px; line-height: 1.12; }
+.widget-current { display: block; font-size: 32px; line-height: 1.04; letter-spacing: -.04em; }
+.widget-small > .weather-icon { width: 100%; max-height: 70px; }
+.widget-condition { font-size: 13px; line-height: 1.16; color: var(--muted); }
 .widget-hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
 .widget-hour { display: grid; justify-items: center; gap: 3px; font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
 .widget-hour + .widget-hour { border-left: 1px solid var(--border); }
