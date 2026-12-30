@@ -68,7 +68,8 @@ def readable(page):
 
 
 def flows(page):
-    expect(page.locator("#hour-hero h1")).to_have_text("Yağmur")
+    expect(page.locator("#hour-hero .condition-name")).to_have_text("Yağmur")
+    expect(page.locator("#hour-hero .condition")).to_have_text("Yağmur · 16°C")
     expect(page.locator("[data-hour]")).to_have_count(24)
     assert page.locator(".hour").first.evaluate("el => getComputedStyle(el).borderTopWidth") == "0px"
     assert page.locator(".hour").first.evaluate("el => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
@@ -127,7 +128,7 @@ def flows(page):
     width = chart.bounding_box()["width"]
     chart.click(position={"x": round(width * (30 + 4.5 * 260 / 24) / 322), "y": 40})
     expect(page.locator("[data-hour='4']")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#hour-hero h1")).to_have_text("Kapalı")
+    expect(page.locator("#hour-hero .condition-name")).to_have_text("Kapalı")
     expect(page.locator("#app")).to_have_attribute("data-night", "true")
 
     palettes = set()
@@ -138,7 +139,7 @@ def flows(page):
             selected = page.locator(f"[data-scenario='{code}']")
             name = selected.inner_text()
             selected.click()
-            expect(page.locator("#hour-hero h1")).to_have_text(name)
+            expect(page.locator("#hour-hero .condition-name")).to_have_text(name)
             expect(page.locator("#app")).to_have_attribute("data-night", str(phase == "night").lower())
             assert page.locator(".hero-icon").evaluate("img => img.decode().then(() => img.naturalWidth)") > 0
             assert readable(page), f"Low contrast for {code} {phase}"
@@ -179,7 +180,7 @@ def flows(page):
     page.locator("#open-scenarios").click()
     page.locator("[data-scenario='85']").click()
     expect(page.locator(".hero-icon")).to_have_attribute("src", re.compile(r"snow-flurry\.svg|^data:"))
-    expect(page.locator("#hour-hero h1")).to_have_text("Kar sağanağı")
+    expect(page.locator("#hour-hero .condition-name")).to_have_text("Kar sağanağı")
 
 
 def main():

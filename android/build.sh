@@ -13,15 +13,29 @@ tools="${WEATHER_BUILD_TOOLS:-$ANDROID_SDK_ROOT/build-tools/35.0.0}"
 output="${WEATHER_BUILD_DIR:-$PWD/android/build}"
 mkdir -p "$output"/{assets,classes,dex,generated}
 python3 prototype/build.py --live-output "$output/assets/index.html"
-node - "$output/assets/widget-weather.json" <<'JS'
+node - "$output/assets/widget-weather.json" "$output/widget-res/drawable" <<'JS'
 const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync('prototype/data.js', 'utf8');
 const mapping = vm.runInNewContext(source + `
-  JSON.stringify(Object.fromEntries(Object.entries(weather).map(([raw, [code]]) => [
-    raw, { title: conditions[code].title, icon: conditions[code].icon },
-  ])))`);
-fs.writeFileSync(process.argv[2], mapping);
+  Object.fromEntries(Object.entries(weather).map(([raw, [code]]) => {
+    const { title, icon } = conditions[code];
+    return [raw, { title, icon, day: iconPalette(icon.replace('{phase}', 'day'), true),
+      night: iconPalette(icon.replace('{phase}', 'night'), false) }];
+  }))`);
+const drawable = process.argv[3];
+fs.mkdirSync(drawable, { recursive: true });
+const backgrounds = new Set(Object.values(mapping).flatMap(({day, night}) => [day.bg, night.bg]));
+for (const color of backgrounds) {
+  fs.writeFileSync(path.join(drawable, `widget_theme_${color.slice(1)}.xml`),
+    `<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="20dp" />
+    <solid android:color="${color}" />
+</shape>
+`);
+}
+fs.writeFileSync(process.argv[2], JSON.stringify(mapping));
 JS
 
 version_args=()
@@ -31,8 +45,9 @@ if [[ -n "${WEATHER_VERSION_CODE:-}" || -n "${WEATHER_VERSION_NAME:-}" ]]; then
   version_args=(--replace-version --version-code "$WEATHER_VERSION_CODE" --version-name "$WEATHER_VERSION_NAME")
 fi
 "$tools/aapt2" compile --dir android/res -o "$output/resources.zip"
+"$tools/aapt2" compile --dir "$output/widget-res" -o "$output/widget-resources.zip"
 "$tools/aapt2" link -o "$output/resources.apk" -I "$platform" --manifest android/AndroidManifest.xml \
-  --java "$output/generated" -A "$output/assets" "${version_args[@]}" "$output/resources.zip"
+  --java "$output/generated" -A "$output/assets" "${version_args[@]}" "$output/resources.zip" "$output/widget-resources.zip"
 mapfile -t sources < <(find android/src "$output/generated" -name '*.java' -type f)
 if [ -n "${WEATHER_ECJ_JAR:-}" ]; then
   java -jar "$WEATHER_ECJ_JAR" -1.8 -proc:none -bootclasspath "$platform" -d "$output/classes" "${sources[@]}"

@@ -10,7 +10,7 @@ const LiveWeather = (() => {
   const dailyFields = [
     'precipitation_probability_max', 'temperature_2m_min', 'temperature_2m_max', 'sunrise', 'sunset',
   ];
-  const currentFields = ['temperature_2m', 'weather_code', 'is_day', 'wind_speed_10m', 'wind_direction_10m'];
+  const currentFields = ['temperature_2m', 'apparent_temperature', 'weather_code', 'is_day', 'wind_speed_10m', 'wind_direction_10m'];
   const lunarPhases = [
     ['Yeni ay', 'new'], ['Büyüyen hilal', 'waxing-crescent'], ['İlk dördün', 'first-quarter'],
     ['Büyüyen şişkin ay', 'waxing-gibbous'], ['Dolunay', 'full'], ['Küçülen şişkin ay', 'waning-gibbous'],
@@ -84,7 +84,7 @@ const LiveWeather = (() => {
     }));
     // The first item is current conditions; its rain metrics describe the upcoming hourly interval.
     hours.unshift({ ...hours[0], is_current: true, time: localTime(current.time),
-      ...Object.fromEntries(currentFields.map(field => [field, number(current, field) ?? hours[0][field]])) });
+      ...Object.fromEntries(currentFields.map(field => [field, number(current, field) ?? (field === 'apparent_temperature' ? null : hours[0][field])])) });
     const today = hours[0].time.slice(0, 10);
     const todayIndex = daily.time.findIndex(stamp => localTime(stamp).startsWith(today));
     if (todayIndex < 0) throw new Error('Günlük tahmin verisi eksik');
@@ -194,6 +194,9 @@ const LiveWeather = (() => {
   }
 
   function selectWidgetPlace(place) { sendWidgetMessage({ action: 'widget-place', place }); }
+  function updateWidgetTheme(place, code, isDay) {
+    sendWidgetMessage({ action: 'widget-theme', place, weather_code: code, is_day: Number(isDay) });
+  }
   function pinWidget(size) { sendWidgetMessage(size === 'wide' ? 'pin-wide-widget' : 'pin-small-widget'); }
 
   function nativeFix() {
@@ -281,5 +284,5 @@ const LiveWeather = (() => {
     return normaliseForecast(await fetchJson(forecastUrl(place)));
   }
 
-  return { initialPlace, load, search, readCache, saveCache, placeKey, readLocations, saveLocations, forgetPlace, locate, isAndroid: nativeLocation, selectWidgetPlace, pinWidget };
+  return { initialPlace, load, search, readCache, saveCache, placeKey, readLocations, saveLocations, forgetPlace, locate, isAndroid: nativeLocation, selectWidgetPlace, updateWidgetTheme, pinWidget };
 })();

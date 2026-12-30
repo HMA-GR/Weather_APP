@@ -26,8 +26,8 @@ def forecast_fixture(zone, latitude, longitude):
     conditions[55:66] = [None] * 11
     return {
         "latitude": latitude, "longitude": longitude, "timezone": zone,
-        "current": {"time": int(local_now.timestamp()), "temperature_2m": 19.2,
-                    "weather_code": 61, "is_day": 1, "wind_speed_10m": 14.5, "wind_direction_10m": 225},
+        "current": {"time": int(local_now.timestamp()), "temperature_2m": 19.2, "apparent_temperature": 17.4,
+                    "weather_code": 1, "is_day": 1, "wind_speed_10m": 14.5, "wind_direction_10m": 225},
         "hourly": {
             "time": times, "temperature_2m": [18] * hours, "precipitation_probability": probability,
             "precipitation": amounts, "weather_code": conditions,
@@ -79,6 +79,7 @@ def main():
             assert query["timeformat"] == ["unixtime"]
             assert {"wind_speed_10m", "apparent_temperature", "wind_gusts_10m"} <= set(query["hourly"][0].split(","))
             assert "precipitation_probability_max" in query["daily"][0]
+            assert "apparent_temperature" in query["current"][0].split(",")
             zone = "Europe/Berlin" if latitude == 52.52 else "Europe/Istanbul"
             route.fulfill(json=forecast_fixture(zone, latitude, longitude),
                           headers={"Access-Control-Allow-Origin": "*"})
@@ -100,6 +101,10 @@ def main():
         )
         expect(page.get_by_text("Hava kodu ayrıntısı", exact=True)).to_have_count(0)
         expect(page.locator(".hero .temp")).to_have_text("19°C")
+        expect(page.locator(".hero .condition")).to_have_text("Çoğunlukla Açık · 17°C")
+        page.evaluate("hours[0].apparent_temperature = null; updateHour()")
+        expect(page.locator(".hero .condition")).to_have_text("Çoğunlukla Açık")
+        page.evaluate("hours[0].apparent_temperature = 17.4; updateHour()")
         expect(page.locator(".hero .metrics p").first).to_have_text("Yağış %35 · 3.3 mm")
         expect(page.locator(".hero .wind-summary")).to_have_text("Rüzgar 15 km/sa · Güneybatı")
         expect(page.locator("#chart-rain-summary")).to_have_text("Yağış ihtimali %35, beklenen yağış 3.3 mm")
@@ -172,9 +177,18 @@ def main():
         expect(page.locator(".widget-small .widget-city")).to_have_text("Berlin")
         expect(page.locator(".widget-hours .widget-hour")).to_have_count(3)
         expect(page.get_by_text("Küçük · 2 × 1", exact=True)).to_be_visible()
-        expect(page.locator(".widget-box[data-widget-theme='day']")).to_have_count(2)
-        page.evaluate("hours[0].is_day = 0; renderWidget()")
-        expect(page.locator(".widget-box[data-widget-theme='night']")).to_have_count(2)
+        def widget_colors():
+            return page.locator(".widget-box").evaluate_all(
+                "boxes => boxes.map(box => getComputedStyle(box).backgroundColor)"
+            )
+        initial_color = page.locator("body").evaluate("body => getComputedStyle(body).backgroundColor")
+        assert widget_colors() == [initial_color, initial_color]
+        page.get_by_role("button", name="Tahmin", exact=True).click()
+        page.locator("[data-hour='4']").click()
+        page.get_by_role("button", name="Widget", exact=True).click()
+        night_color = page.locator("body").evaluate("body => getComputedStyle(body).backgroundColor")
+        assert night_color != initial_color
+        assert widget_colors() == [night_color, night_color]
 
         available = False
         page.reload()
@@ -232,6 +246,13 @@ def main():
         android.wait_for_function("""() => window.nativeRequests.some(message =>
             message.startsWith('{') && JSON.parse(message).action === 'widget-forecast' &&
             JSON.parse(message).hours.length === 4 && JSON.parse(message).place.latitude === 38.4127)""")
+        android.wait_for_function("""() => window.nativeRequests.some(message =>
+            message.startsWith('{') && JSON.parse(message).action === 'widget-theme' &&
+            JSON.parse(message).weather_code === 1 && JSON.parse(message).is_day === 1)""")
+        android.locator("[data-hour='4']").click()
+        android.wait_for_function("""() => window.nativeRequests.some(message =>
+            message.startsWith('{') && JSON.parse(message).action === 'widget-theme' &&
+            JSON.parse(message).is_day === 0)""")
         android.get_by_role("button", name="Widget", exact=True).click()
         android.get_by_role("button", name="Küçük widget ekle", exact=True).click()
         android.get_by_role("button", name="Geniş widget ekle", exact=True).click()

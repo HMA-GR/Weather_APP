@@ -84,6 +84,7 @@ function applyPalette() {
     document.documentElement.style.setProperty(`--${role}`, color);
   });
   document.querySelector('meta[name="theme-color"]').content = colors.bg;
+  if (liveMode) LiveWeather.updateWidgetTheme(livePlace, weather[row.weather_code] ? row.weather_code : 3, day);
 }
 
 function phasePicker(action, day) {
@@ -234,13 +235,15 @@ function updateHour() {
   const row = hours[selectedHour];
   const code = surfaceCode(row);
   const wind = windLabel(row);
+  const feels = Number.isFinite(row.apparent_temperature) ? `${whole(row.apparent_temperature)}°C` : '';
   const rainAmount = !liveMode && row.precipitation_probability === 0 ? 0 : row.precipitation;
   applyPalette();
   document.querySelector('#hour-hero').innerHTML = `
     <div class="hero-summary">
       <div>
         <div class="temp">${Number.isFinite(row.temperature_2m) ? whole(row.temperature_2m) : '—'}<span>°C</span></div>
-        <h1 class="condition">${conditionTitle(row)}</h1>
+        <h1 class="condition"><span class="condition-name">${conditionTitle(row)}</span>${feels ?
+          ` <span class="condition-feels"><span aria-hidden="true">· </span><span aria-label="Hissedilen sıcaklık ${feels}">${feels}</span></span>` : ''}</h1>
       </div>
       ${icon(code, row.is_day, true, 'hero-icon')}
     </div>
@@ -277,18 +280,17 @@ function renderWidget() {
     `<button class="scenario-trigger widget-pin" type="button" data-pin-widget="${size}">${label} ekle</button>` : '';
   const current = hours[0];
   const location = current && liveMode ? livePlace.name : 'İstanbul';
-  const theme = current?.is_day === 1 ? 'day' : 'night';
   widget.innerHTML = `<h1 class="section-title">Ana ekran widget’ları</h1>
     <p class="section-copy">${canPin ? 'Boyutu seçip Android ana ekranına ekle.' : 'Android ana ekranı için iki boyutta önizleme.'}</p>
     <div class="wallpaper">
       <div class="widget-heading"><h2 class="widget-label">Küçük · 2 × 1</h2>${pinButton('small', 'Küçük widget')}</div>
-      <div class="widget-box widget-small" data-widget-theme="${theme}">
+      <div class="widget-box widget-small">
         <div class="widget-current"><strong>${degrees(current?.temperature_2m)}</strong>${current ? icon(surfaceCode(current), current.is_day, false) : ''}</div>
         <div class="widget-stat"><p class="widget-city"></p>
           <p class="widget-condition">${current ? conditionTitle(current) : 'Tahmin bekleniyor'}</p></div>
       </div>
       <div class="widget-heading"><h2 class="widget-label">Geniş · 4 × 2</h2>${pinButton('wide', 'Geniş widget')}</div>
-      <div class="widget-box" data-widget-theme="${theme}">
+      <div class="widget-box">
         <p class="widget-city"></p>
         <div class="widget-hours">${hours.slice(1, 4).map(row => `<div class="widget-hour">
           <time datetime="${row.time}">${hourLabel(row)}</time>

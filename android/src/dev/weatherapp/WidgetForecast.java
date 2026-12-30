@@ -76,26 +76,51 @@ final class WidgetForecast {
         Place previous = selected(context);
         if (previous.matches(place) && previous.name.equals(place.name)) return false;
         SharedPreferences.Editor change = preferences(context).edit().putString("place", place.json().toString());
-        if (!previous.matches(place)) change.remove("forecast");
+        if (!previous.matches(place)) change.remove("forecast").remove("theme").remove("themeAt");
         change.apply();
         return true;
     }
 
-    static synchronized boolean store(Context context, Place place, JSONObject snapshot) {
+    static boolean store(Context context, Place place, JSONObject snapshot) {
+        return store(context, place, snapshot, 0);
+    }
+
+    static synchronized boolean store(Context context, Place place, JSONObject snapshot, long backgroundStartedAt) {
         if (!selected(context).matches(place)) return false;
         JSONObject prior = read(context);
-        if (prior != null && prior.optLong("savedAt") > snapshot.optLong("savedAt")) return false;
-        preferences(context).edit().putString("forecast", snapshot.toString()).apply();
+        long latest = prior == null ? 0 : prior.optLong("savedAt");
+        long acceptedSince = backgroundStartedAt == 0 ? snapshot.optLong("savedAt") : backgroundStartedAt;
+        if (latest > acceptedSince) return false;
+        SharedPreferences preferences = preferences(context);
+        SharedPreferences.Editor change = preferences.edit().putString("forecast", snapshot.toString());
+        if (backgroundStartedAt != 0 && preferences.getLong("themeAt", 0) <= backgroundStartedAt) {
+            change.remove("theme").remove("themeAt");
+        }
+        change.apply();
         return true;
     }
 
-    static JSONObject read(Context context) {
+    static synchronized boolean setTheme(Context context, Place place, JSONObject message) throws JSONException {
+        if (!selected(context).matches(place)) return false;
+        JSONObject theme = new JSONObject().put("weather_code", message.getInt("weather_code"))
+            .put("is_day", message.getInt("is_day"));
+        SharedPreferences preferences = preferences(context);
+        String serialized = theme.toString();
+        boolean changed = !serialized.equals(preferences.getString("theme", ""));
+        preferences.edit().putString("theme", serialized).putLong("themeAt", System.currentTimeMillis()).apply();
+        return changed;
+    }
+
+    private static JSONObject storedJson(Context context, String key) {
         try {
-            return new JSONObject(preferences(context).getString("forecast", ""));
+            return new JSONObject(preferences(context).getString(key, ""));
         } catch (JSONException ignored) {
             return null;
         }
     }
+
+    static JSONObject read(Context context) { return storedJson(context, "forecast"); }
+    static JSONObject theme(Context context) { return storedJson(context, "theme"); }
 
     static boolean isFresh(JSONObject data) {
         return data != null && System.currentTimeMillis() - data.optLong("savedAt") < FRESH_MILLIS;

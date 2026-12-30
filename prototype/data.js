@@ -38,7 +38,7 @@ const demoAmounts = { 51: 0.4, 53: 0.8, 55: 1.3, 56: 0.6, 57: 1.7, 61: 1.2, 63: 
 
 const conditions = {
   0: { title: 'Açık', icon: 'clear-{phase}', raw: [0, 1, 2], temp: 27, probability: 0 },
-  1: { title: 'Çoğunlukla açık', icon: 'mostly-clear-{phase}', raw: [1, 0, 2], temp: 25, probability: 4 },
+  1: { title: 'Çoğunlukla Açık', icon: 'mostly-clear-{phase}', raw: [1, 0, 2], temp: 25, probability: 4 },
   2: { title: 'Parçalı bulutlu', icon: 'partly-cloudy-{phase}', raw: [2, 1, 3], temp: 23, probability: 12 },
   3: { title: 'Kapalı', icon: 'cloudy', raw: [3, 2, 61], temp: 18, probability: 24 },
   45: { title: 'Sis', icon: 'mist', raw: [45, 48, 3], temp: 13, probability: 10 },
@@ -166,6 +166,7 @@ function demoHours(code, day) {
       weather_code,
       is_day: Number(hour >= 7 && hour < 18),
       temperature_2m: condition.temp + tempShape[index] - (day ? 0 : 4),
+      apparent_temperature: condition.temp + tempShape[index] - (day ? 2 : 7),
       precipitation_probability: Math.max(0, Math.min(moisture ? 100 : 30, probability)),
       precipitation: Number((moisture * rainShape[index % rainShape.length]).toFixed(1)),
       visibility: demoVisibility[weather_code] ?? null,

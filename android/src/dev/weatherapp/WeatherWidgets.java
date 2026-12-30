@@ -46,8 +46,9 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
             @Override
             public void run() {
                 WidgetForecast.Place place = WidgetForecast.selected(app);
+                long startedAt = System.currentTimeMillis();
                 try {
-                    if (WidgetForecast.store(app, place, WidgetForecast.fetch(place))) refreshViews(app);
+                    if (WidgetForecast.store(app, place, WidgetForecast.fetch(place), startedAt)) refreshViews(app);
                 } catch (IOException | JSONException | DateTimeException ignored) {
                     // Keep the previous forecast and its update time during an outage.
                 } finally {
@@ -75,6 +76,9 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
                 case "widget-place":
                     if (WidgetForecast.select(context, place)) refreshViews(context);
                     break;
+                case "widget-theme":
+                    if (WidgetForecast.setTheme(context, place, json)) refreshViews(context);
+                    break;
                 case "widget-forecast":
                     if (WidgetForecast.store(context, place, WidgetForecast.snapshot(json))) refreshViews(context);
                     break;
@@ -98,11 +102,19 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
         JSONObject data = WidgetForecast.read(context);
         JSONArray rows = data == null ? null : data.optJSONArray("hours");
         JSONObject current = getRow(rows, 0);
-        boolean daytime = current.optInt("is_day", 0) == 1;
-        int primary = daytime ? Color.rgb(21, 43, 68) : Color.WHITE;
-        int secondary = daytime ? Color.rgb(41, 67, 97) : Color.rgb(218, 231, 248);
+        JSONObject override = WidgetForecast.theme(context);
+        JSONObject palette = paletteFor(context, override == null ? current : override);
+        String backgroundColor = palette.optString("bg", "#e8eff7");
+        int primary = Color.parseColor(palette.optString("ink", "#171c24"));
+        int background = Color.parseColor(backgroundColor);
+        int secondary = Color.rgb(
+            mutedChannel(Color.red(primary), Color.red(background)),
+            mutedChannel(Color.green(primary), Color.green(background)),
+            mutedChannel(Color.blue(primary), Color.blue(background)));
+        int drawable = context.getResources().getIdentifier("widget_theme_" + backgroundColor.substring(1),
+            "drawable", context.getPackageName());
         RemoteViews view = new RemoteViews(context.getPackageName(), wide ? R.layout.widget_wide : R.layout.widget_small);
-        view.setInt(R.id.widget_root, "setBackgroundResource", daytime ? R.drawable.widget_background_day : R.drawable.widget_background);
+        view.setInt(R.id.widget_root, "setBackgroundResource", drawable != 0 ? drawable : R.drawable.widget_background);
         PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         view.setOnClickPendingIntent(R.id.widget_root, open);
@@ -163,6 +175,20 @@ public abstract class WeatherWidgets extends AppWidgetProvider {
             }
         }
         return conditions;
+    }
+
+    private static int mutedChannel(int foreground, int background) {
+        return Math.round(foreground * .89f + background * .11f);
+    }
+
+    private static JSONObject paletteFor(Context context, JSONObject row) {
+        int code = row.optInt("weather_code", -1);
+        if (row.length() == 0) return new JSONObject();
+        JSONObject condition = conditions(context).optJSONObject(Integer.toString(code));
+        if (condition == null) condition = conditions(context).optJSONObject("3");
+        JSONObject palette = condition == null ? null :
+            condition.optJSONObject(row.optInt("is_day", 0) == 1 ? "day" : "night");
+        return palette == null ? new JSONObject() : palette;
     }
 
     private static String applyIcon(Context context, RemoteViews view, JSONObject row) {
