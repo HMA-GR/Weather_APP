@@ -92,6 +92,9 @@ main { flex: 1; padding-bottom: 16px; }
   align-items: center;
   min-height: 112px;
 }
+@media (max-width: 350px) {
+  .hero-summary { grid-template-columns: minmax(0, 1fr) minmax(0, 36%); }
+}
 .hero-icon {
   width: min(100%, 148px);
   height: auto;
